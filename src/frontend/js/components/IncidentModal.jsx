@@ -129,7 +129,7 @@ window.IncidentCreateModal = function IncidentCreateModal({
       <div
         role="dialog"
         aria-label="Registrar incidente de seguridad"
-        className="bg-surface-card border border-surface-border rounded-xl max-w-2xl w-full shadow-xl overflow-hidden flex flex-col max-h-[90vh]"
+        className="bg-surface-card border border-surface-border rounded-xl max-w-2xl w-full shadow-xl overflow-hidden flex flex-col max-h-[90vh] anim-modal"
       >
         {/* Cabecera */}
         <div className="px-5 py-3.5 border-b border-surface-border bg-surface-sidebar flex items-center justify-between gap-3">
@@ -170,14 +170,26 @@ window.IncidentCreateModal = function IncidentCreateModal({
         </div>
 
         {prefillMeta && (
-          <div className="px-5 py-2.5 bg-emerald-50 border-b border-emerald-200 text-emerald-950 text-xs flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5">
-              <window.Icon name="Sparkles" size={14} className="text-emerald-700" />
-              <span>
-                Borrador prellenado ({prefillMeta.sourceFile})
+          <div className="px-5 py-3 bg-emerald-50 border-b border-emerald-200 text-emerald-950 text-xs space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-900">
+                <window.Icon name="Sparkles" size={14} className="text-emerald-700" />
+                <span>
+                  {prefillMeta.aiEnriched ? 'Autocompletado asistido por IA' : 'Datos prellenados desde archivo'} · {prefillMeta.sourceFile}
+                </span>
               </span>
-            </span>
-            <span className="text-emerald-800 font-medium">Revisa los campos antes de confirmar</span>
+              <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 border border-emerald-300 text-[11px] font-medium">
+                Pendiente de confirmar
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-emerald-900/90">
+              <span>Clasificación: <strong>{form.incident_type || 'BF'}</strong></span>
+              <span>· Control: <strong className="font-mono">{form.iso27701_control_id || 'A.3.12'}</strong></span>
+              <span>· Afectados: <strong className="tabular-nums">{form.num_affected_subjects ?? 0}</strong></span>
+            </div>
+            <div className="text-emerald-800">
+              Revisa los 3 pasos del formulario y pulsa <strong>«Confirmar y registrar»</strong> al final para guardar el expediente.
+            </div>
           </div>
         )}
 
@@ -422,6 +434,18 @@ window.IncidentCreateModal = function IncidentCreateModal({
               )}
             </div>
             <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setForm(initialForm);
+                  setCtrlSearch('');
+                  setStep(1);
+                }}
+                className="btn-secondary btn-sm"
+              >
+                <window.Icon name="Eraser" size={13} />
+                <span>Limpiar</span>
+              </button>
               <button type="button" onClick={onClose} className="btn-secondary btn-sm">
                 Cancelar
               </button>
@@ -476,7 +500,7 @@ window.StatusReasonModal = function StatusReasonModal({ modalState, onClose, onC
       <div
         role="dialog"
         aria-label="Confirmar cambio de estado"
-        className="bg-surface-card border border-surface-border rounded-xl max-w-md w-full p-5 space-y-4 shadow-xl"
+        className="bg-surface-card border border-surface-border rounded-xl max-w-md w-full p-5 space-y-4 shadow-xl anim-modal"
       >
         <div className="flex items-center justify-between gap-2">
           <div className="font-semibold text-sm text-ink-primary">

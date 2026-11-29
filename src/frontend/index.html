@@ -67,7 +67,7 @@
   </script>
 
   <!-- Custom CSS -->
-  <link rel="stylesheet" href="/css/style.css?v=7.0">
+  <link rel="stylesheet" href="/css/style.css?v=7.6">
 
   <!-- React 18 & ReactDOM 18 -->
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
@@ -98,16 +98,16 @@
   </div>
 
   <!-- Helpers y Cargador Secuencial Babel JSX -->
-  <script src="/js/api.js?v=7.0"></script>
+  <script src="/js/api.js?v=7.3"></script>
   <script>
     (async function loadPimsFrontend() {
       const modules = [
-        '/js/components/Icon.jsx?v=7.0',
-        '/js/components/ChatDrawer.jsx?v=7.0',
-        '/js/components/IncidentModal.jsx?v=7.0',
-        '/js/views/IncidentsView.jsx?v=7.0',
-        '/js/views/SecondaryViews.jsx?v=7.0',
-        '/js/app.jsx?v=7.0'
+        '/js/components/Icon.jsx?v=7.6',
+        '/js/components/ChatDrawer.jsx?v=7.6',
+        '/js/components/IncidentModal.jsx?v=7.6',
+        '/js/views/IncidentsView.jsx?v=7.6',
+        '/js/views/SecondaryViews.jsx?v=7.6',
+        '/js/app.jsx?v=7.6'
       ];
       for (const url of modules) {
         const res = await fetch(url);

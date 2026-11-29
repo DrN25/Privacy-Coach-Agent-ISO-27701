@@ -36,6 +36,15 @@ window.IncidentsView = function IncidentsView({
   const [savingMc, setSavingMc] = useState(false);
   const [aiDraftingMc, setAiDraftingMc] = useState(false);
   const [importingDoc, setImportingDoc] = useState(false);
+  const [mcNotice, setMcNotice] = useState(null);
+  const [mcHighlight, setMcHighlight] = useState(false);
+  const mcHighlightTimerRef = useRef(null);
+
+  const flashMcFields = () => {
+    if (mcHighlightTimerRef.current) clearTimeout(mcHighlightTimerRef.current);
+    setMcHighlight(true);
+    mcHighlightTimerRef.current = setTimeout(() => setMcHighlight(false), 2100);
+  };
 
   const [statusModal, setStatusModal] = useState({ open: false, targetStatus: '', isReopen: false, incidentCode: '' });
   const [uploadingAtt, setUploadingAtt] = useState(false);
@@ -44,49 +53,57 @@ window.IncidentsView = function IncidentsView({
   const importD34Ref = useRef(null);
   const detailPanelRef = useRef(null);
 
+  const buildEvalState = (inc) => ({
+    involves_personal_data: Boolean(inc?.involves_personal_data),
+    incident_type: inc?.incident_type || 'BF',
+    severity: inc?.severity || 'M',
+    impact: inc?.impact || 'M',
+    iso27701_control_id: inc?.iso27701_control_id || 'A.3.12',
+    num_affected_subjects: inc?.num_affected_subjects || 0,
+    consequences_summary: inc?.consequences_summary || '',
+    data_recovered_status: inc?.data_recovered_status || 'NO_APLICA',
+    data_recovered_detail: inc?.data_recovered_detail || '',
+    anpd_notified: Boolean(inc?.anpd_notified),
+    anpd_notified_at: inc?.anpd_notified_at || '',
+    anpd_official_ref: inc?.anpd_official_ref || '',
+    anpd_delay_justification: inc?.anpd_delay_justification || '',
+    subjects_notified: Boolean(inc?.subjects_notified),
+    subjects_notified_at: inc?.subjects_notified_at || '',
+    subjects_notice_channel: inc?.subjects_notice_channel || '',
+  });
+
+  const buildMcState = (inc) => {
+    const mc = inc?.corrective_action || {};
+    return {
+      mc_code: mc.mc_code || '',
+      nonconformity_desc: mc.nonconformity_desc || '',
+      identified_on: mc.identified_on || inc?.detection_date || '',
+      identified_by_name: mc.identified_by_name || inc?.reported_by || '',
+      identified_signature: mc.identified_signature || '',
+      root_cause: mc.root_cause || '',
+      similar_mc_ref: mc.similar_mc_ref || '',
+      action_required: mc.action_required === undefined ? true : Boolean(mc.action_required),
+      action_to_implement: mc.action_to_implement || '',
+      notify_who: mc.notify_who || '',
+      approved_by_name: mc.approved_by_name || '',
+      due_date: mc.due_date || '',
+      responsible_name: mc.responsible_name || inc?.assigned_to || '',
+      implemented_on: mc.implemented_on || '',
+      implemented_signature: mc.implemented_signature || '',
+      effectiveness_reviewed_on: mc.effectiveness_reviewed_on || '',
+      effectiveness_signature: mc.effectiveness_signature || '',
+      doc_changes_required: mc.doc_changes_required || '',
+      doc_changes_signature: mc.doc_changes_signature || '',
+      status: mc.status || 'ABIERTA',
+    };
+  };
+
   useEffect(() => {
     if (selectedIncident) {
-      setEvalForm({
-        involves_personal_data: Boolean(selectedIncident.involves_personal_data),
-        incident_type: selectedIncident.incident_type || 'BF',
-        severity: selectedIncident.severity || 'M',
-        impact: selectedIncident.impact || 'M',
-        iso27701_control_id: selectedIncident.iso27701_control_id || 'A.3.12',
-        num_affected_subjects: selectedIncident.num_affected_subjects || 0,
-        consequences_summary: selectedIncident.consequences_summary || '',
-        data_recovered_status: selectedIncident.data_recovered_status || 'NO_APLICA',
-        data_recovered_detail: selectedIncident.data_recovered_detail || '',
-        anpd_notified: Boolean(selectedIncident.anpd_notified),
-        anpd_notified_at: selectedIncident.anpd_notified_at || '',
-        anpd_official_ref: selectedIncident.anpd_official_ref || '',
-        anpd_delay_justification: selectedIncident.anpd_delay_justification || '',
-        subjects_notified: Boolean(selectedIncident.subjects_notified),
-        subjects_notified_at: selectedIncident.subjects_notified_at || '',
-        subjects_notice_channel: selectedIncident.subjects_notice_channel || '',
-      });
-      const mc = selectedIncident.corrective_action || {};
-      setMcForm({
-        mc_code: mc.mc_code || '',
-        nonconformity_desc: mc.nonconformity_desc || '',
-        identified_on: mc.identified_on || selectedIncident.detection_date || '',
-        identified_by_name: mc.identified_by_name || selectedIncident.reported_by || '',
-        identified_signature: mc.identified_signature || '',
-        root_cause: mc.root_cause || '',
-        similar_mc_ref: mc.similar_mc_ref || '',
-        action_required: mc.action_required === undefined ? true : Boolean(mc.action_required),
-        action_to_implement: mc.action_to_implement || '',
-        notify_who: mc.notify_who || '',
-        approved_by_name: mc.approved_by_name || '',
-        due_date: mc.due_date || '',
-        responsible_name: mc.responsible_name || selectedIncident.assigned_to || '',
-        implemented_on: mc.implemented_on || '',
-        implemented_signature: mc.implemented_signature || '',
-        effectiveness_reviewed_on: mc.effectiveness_reviewed_on || '',
-        effectiveness_signature: mc.effectiveness_signature || '',
-        doc_changes_required: mc.doc_changes_required || '',
-        doc_changes_signature: mc.doc_changes_signature || '',
-        status: mc.status || 'ABIERTA',
-      });
+      setEvalForm(buildEvalState(selectedIncident));
+      setMcForm(buildMcState(selectedIncident));
+      setMcNotice(null);
+      setMcHighlight(false);
     }
   }, [selectedIncident?.id, selectedIncident?.updated_at, selectedIncident?.corrective_action?.updated_at]);
 
@@ -199,7 +216,12 @@ window.IncidentsView = function IncidentsView({
       });
       const data = await res.json();
       if (res.ok) {
-        showToast(data.mensaje || 'Plan correctivo guardado.', 'success');
+        setMcNotice(null);
+        showToast(
+          data.mensaje || 'Plan correctivo guardado',
+          'success',
+          'Los cambios quedaron registrados en el expediente.'
+        );
         onRefreshDetail(selectedIncident.id);
         onRefreshList();
       } else {
@@ -216,11 +238,25 @@ window.IncidentsView = function IncidentsView({
       const res = await apiFetch(`/api/incidents/${selectedIncident.id}/corrective-action/ai-draft`, {
         method: 'POST',
       });
-      if (res.ok) {
-        const data = await res.json();
-        setMcForm((prev) => ({ ...prev, ...(data.draft || {}) }));
-        showToast('Borrador generado. Revisa los campos y guarda.', 'success');
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.draft) {
+        setMcForm((prev) => ({ ...prev, ...data.draft }));
+        setMcNotice({
+          source: 'Borrador asistido por IA',
+          detail:
+            'Se autocompletaron descripción, causa raíz, medida correctiva, partes a informar y cambios documentales. Revisa los campos resaltados y pulsa «Guardar plan correctivo».',
+        });
+        flashMcFields();
+        showToast(
+          'Borrador IA aplicado al plan',
+          'success',
+          'Aún no está guardado: revisa los campos resaltados y pulsa «Guardar plan correctivo».'
+        );
+      } else {
+        showToast('No se pudo generar el borrador IA', 'error', data.detail || 'Intenta nuevamente o completa los campos manualmente.');
       }
+    } catch {
+      showToast('Error de red al generar borrador IA', 'error', 'Verifica que el servidor responda e intenta nuevamente.');
     } finally {
       setAiDraftingMc(false);
     }
@@ -259,6 +295,11 @@ window.IncidentsView = function IncidentsView({
       const res = await fetch('/api/incidents/import-docx', { method: 'POST', body: fd });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.draft) {
+        showToast(
+          'Ficha Word interpretada',
+          'success',
+          `Se prellenaron los 3 pasos desde '${data.filename || file.name}'. Revisa y confirma para crear el expediente.`
+        );
         onOpenImportModal && onOpenImportModal(data.draft, {
           findingId: null,
           ruleCode: 'Word (.docx)',
@@ -291,7 +332,17 @@ window.IncidentsView = function IncidentsView({
           ...d,
           mc_code: prev.mc_code || d.mc_code || '',
         }));
-        showToast('Formato importado. Revisa los campos y guarda.', 'success');
+        setMcNotice({
+          source: `Importado desde '${file.name}'`,
+          detail:
+            'Los campos del formulario Word ya se cargaron en pantalla. Revisa los valores resaltados y pulsa «Guardar plan correctivo» para confirmarlos.',
+        });
+        flashMcFields();
+        showToast(
+          'Formato Word importado en el borrador',
+          'success',
+          'Revisa los campos resaltados y pulsa «Guardar plan correctivo».'
+        );
       } else {
         showToast(data.detail || 'Formato no reconocido.', 'error');
       }
@@ -349,48 +400,132 @@ window.IncidentsView = function IncidentsView({
         </div>
       </div>
 
-      {/* Tira única de métricas dividida por líneas */}
-      <div className="bg-surface-card border border-surface-border rounded-lg kpi-strip">
-        <div className="kpi-cell px-4 py-3.5">
-          <div className="text-xs font-medium text-ink-muted">Incidentes abiertos</div>
-          <div className="text-2xl font-medium text-ink-primary tabular-nums mt-1 leading-none">
+      {/* Tira única interactiva de métricas con acentos semánticos */}
+      <div className="bg-surface-card border border-surface-border rounded-lg kpi-strip overflow-hidden">
+        <button
+          type="button"
+          onClick={() =>
+            setFilters((prev) =>
+              prev.status === 'OPEN' && !prev.severity
+                ? { ...prev, status: 'ALL' }
+                : { ...prev, status: 'OPEN', severity: '', classification: '', has_mc: '' }
+            )
+          }
+          title="Filtrar incidentes abiertos"
+          className={`kpi-cell kpi-cell-open px-4 py-3.5 text-left transition-colors cursor-pointer ${
+            filters.status === 'OPEN' && !filters.severity ? 'ring-1 ring-inset ring-sky-400' : ''
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-secondary">
+              <window.Icon name="ShieldAlert" size={14} className="kpi-num-open" />
+              <span>Incidentes abiertos</span>
+            </span>
+            <span className="px-1.5 py-0.5 rounded bg-sky-100 text-sky-900 text-[11px] font-medium whitespace-nowrap shrink-0">
+              Activos
+            </span>
+          </div>
+          <div className="text-[26px] font-semibold kpi-num-open tabular-nums mt-1.5 leading-none">
             {kpis?.abiertos ?? 0}
           </div>
           <div className="text-xs text-ink-muted mt-1.5 tabular-nums">
             Investigación: {kpis?.en_investigacion ?? 0} · Mitigación: {kpis?.en_mitigacion ?? 0} · Cerrados: {kpis?.cerrados ?? 0}
           </div>
-        </div>
+        </button>
 
-        <div className="kpi-cell px-4 py-3.5">
-          <div className="text-xs font-medium text-ink-muted">Críticos sin cierre</div>
-          <div className="text-2xl font-medium kpi-num-alert tabular-nums mt-1 leading-none">
+        <button
+          type="button"
+          onClick={() =>
+            setFilters((prev) =>
+              prev.severity === 'C' && prev.status === 'OPEN'
+                ? { ...prev, severity: '', status: 'ALL' }
+                : { ...prev, severity: 'C', status: 'OPEN', classification: '', has_mc: '' }
+            )
+          }
+          title="Filtrar incidentes críticos abiertos"
+          className={`kpi-cell kpi-cell-alert px-4 py-3.5 text-left transition-colors cursor-pointer ${
+            filters.severity === 'C' ? 'ring-1 ring-inset ring-rose-400' : ''
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-secondary">
+              <window.Icon name="AlertTriangle" size={14} className="kpi-num-alert" />
+              <span>Críticos sin cierre</span>
+            </span>
+            <span className="px-1.5 py-0.5 rounded bg-rose-100 text-rose-900 text-[11px] font-medium whitespace-nowrap shrink-0">
+              Prioridad
+            </span>
+          </div>
+          <div className="text-[26px] font-semibold kpi-num-alert tabular-nums mt-1.5 leading-none">
             {kpis?.criticos_abiertos ?? 0}
           </div>
           <div className="text-xs text-ink-muted mt-1.5">
             Severidad crítica abiertos
           </div>
-        </div>
+        </button>
 
-        <div className="kpi-cell px-4 py-3.5">
-          <div className="text-xs font-medium text-ink-muted">Brechas de privacidad</div>
-          <div className="text-2xl font-medium text-ink-primary tabular-nums mt-1 leading-none">
+        <button
+          type="button"
+          onClick={() =>
+            setFilters((prev) =>
+              prev.classification === 'PII_BREACH'
+                ? { ...prev, classification: '' }
+                : { ...prev, classification: 'PII_BREACH', status: 'ALL', severity: '', has_mc: '' }
+            )
+          }
+          title="Filtrar brechas con datos personales"
+          className={`kpi-cell kpi-cell-ok px-4 py-3.5 text-left transition-colors cursor-pointer ${
+            filters.classification === 'PII_BREACH' ? 'ring-1 ring-inset ring-emerald-400' : ''
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-secondary">
+              <window.Icon name="ShieldCheck" size={14} className="kpi-num-ok" />
+              <span>Brechas de privacidad</span>
+            </span>
+            <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-900 text-[11px] font-medium whitespace-nowrap shrink-0">
+              PII / IT
+            </span>
+          </div>
+          <div className="text-[26px] font-semibold text-ink-primary tabular-nums mt-1.5 leading-none">
             <span className="kpi-num-ok">{kpis?.brechas_pii ?? 0}</span>
             <span className="text-sm font-normal text-ink-muted ml-1">/ {kpis?.incidentes_tecnicos ?? 0} técnicos</span>
           </div>
           <div className="text-xs text-ink-muted mt-1.5">
             Con afectación de datos personales
           </div>
-        </div>
+        </button>
 
-        <div className="kpi-cell px-4 py-3.5">
-          <div className="text-xs font-medium text-ink-muted">Planes correctivos</div>
-          <div className="text-2xl font-medium kpi-num-warn tabular-nums mt-1 leading-none">
+        <button
+          type="button"
+          onClick={() =>
+            setFilters((prev) =>
+              prev.has_mc === 'WITH_MC'
+                ? { ...prev, has_mc: '' }
+                : { ...prev, has_mc: 'WITH_MC', status: 'ALL', severity: '', classification: '' }
+            )
+          }
+          title="Filtrar incidentes con plan correctivo"
+          className={`kpi-cell kpi-cell-warn px-4 py-3.5 text-left transition-colors cursor-pointer ${
+            filters.has_mc === 'WITH_MC' ? 'ring-1 ring-inset ring-amber-400' : ''
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-secondary">
+              <window.Icon name="ClipboardCheck" size={14} className="kpi-num-warn" />
+              <span>Planes correctivos</span>
+            </span>
+            <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[11px] font-medium tabular-nums whitespace-nowrap shrink-0">
+              {kpis?.mc_vencidas ?? 0} vencidos
+            </span>
+          </div>
+          <div className="text-[26px] font-semibold kpi-num-warn tabular-nums mt-1.5 leading-none">
             {kpis?.mc_pendientes ?? 0}
           </div>
           <div className="text-xs text-ink-muted mt-1.5 tabular-nums">
-            Pendientes ({kpis?.mc_vencidas ?? 0} vencidos)
+            Planes pendientes de verificación
           </div>
-        </div>
+        </button>
       </div>
 
       {/* Barra de filtros */}
@@ -471,75 +606,77 @@ window.IncidentsView = function IncidentsView({
         )}
       </div>
 
-      {/* Distribución Maestra-Detalle alineada */}
+      {/* Distribución Maestra-Detalle con altura sincronizada */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        {/* Lista Maestra (Izquierda) */}
-        <section className="lg:col-span-4 border border-surface-border rounded-lg bg-surface-card flex flex-col overflow-hidden lg:h-[680px]">
-          <div className="px-3.5 py-2.5 border-b border-surface-border bg-surface-sidebar flex items-center justify-between gap-2 shrink-0">
-            <h2 className="text-[13px] font-semibold text-ink-primary">
-              Expedientes ({incidents.length})
-            </h2>
-            <span className="text-xs text-ink-muted">Orden cronológico</span>
-          </div>
+        {/* Lista Maestra (Izquierda — iguala dinámicamente la altura del panel de detalle en escritorio) */}
+        <section className="lg:col-span-4 relative border border-surface-border rounded-lg bg-surface-card overflow-hidden max-h-[420px] lg:max-h-none lg:min-h-[680px]">
+          <div className="flex flex-col h-full lg:absolute lg:inset-0">
+            <div className="px-3.5 py-2.5 border-b border-surface-border bg-surface-sidebar flex items-center justify-between gap-2 shrink-0">
+              <h2 className="text-[13px] font-semibold text-ink-primary">
+                Expedientes ({incidents.length})
+              </h2>
+              <span className="text-xs text-ink-muted">Orden cronológico</span>
+            </div>
 
-          <div className="flex-1 overflow-y-auto divide-y divide-surface-border">
-            {incidents.length === 0 ? (
-              <div className="p-6 text-center text-xs text-ink-muted">
-                No hay incidentes que coincidan con los filtros aplicados.
-              </div>
-            ) : (
-              incidents.map((inc) => {
-                const active = selectedIncident?.id === inc.id;
-                const st = STATUS_MAP[inc.status] || STATUS_MAP.I;
-                const sv = SEVERITY_MAP[inc.severity] || SEVERITY_MAP.M;
-                return (
-                  <button
-                    key={inc.id}
-                    type="button"
-                    onClick={() => {
-                      onSelectIncident(inc.id);
-                      if (window.innerWidth < 1024) {
-                        detailPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                      }
-                    }}
-                    className={`w-full text-left px-3.5 py-3 transition-colors cursor-pointer ${
-                      active
-                        ? 'bg-[var(--active-card-bg)]'
-                        : 'bg-surface-card hover:bg-surface-ground'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2 mb-1">
-                      <span className="font-mono text-xs font-medium text-ink-primary">
-                        {inc.incident_code}
-                      </span>
-                      <div className="flex items-center gap-1 shrink-0">
-                        <span className={`px-1.5 py-0.5 rounded border text-[11px] font-medium ${sv.cls}`}>
-                          {sv.label}
+            <div className="flex-1 overflow-y-auto divide-y divide-surface-border min-h-0">
+              {incidents.length === 0 ? (
+                <div className="p-6 text-center text-xs text-ink-muted">
+                  No hay incidentes que coincidan con los filtros aplicados.
+                </div>
+              ) : (
+                incidents.map((inc) => {
+                  const active = selectedIncident?.id === inc.id;
+                  const st = STATUS_MAP[inc.status] || STATUS_MAP.I;
+                  const sv = SEVERITY_MAP[inc.severity] || SEVERITY_MAP.M;
+                  return (
+                    <button
+                      key={inc.id}
+                      type="button"
+                      onClick={() => {
+                        onSelectIncident(inc.id);
+                        if (window.innerWidth < 1024) {
+                          detailPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }
+                      }}
+                      className={`w-full text-left px-3.5 py-3 transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-[var(--active-card-bg)]'
+                          : 'bg-surface-card hover:bg-surface-ground'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <span className="font-mono text-xs font-medium text-ink-primary">
+                          {inc.incident_code}
                         </span>
-                        <span className={`px-1.5 py-0.5 rounded border text-[11px] font-medium ${st.cls}`}>
-                          {st.short}
-                        </span>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <span className={`px-1.5 py-0.5 rounded border text-[11px] font-medium ${sv.cls}`}>
+                            {sv.label}
+                          </span>
+                          <span className={`px-1.5 py-0.5 rounded border text-[11px] font-medium ${st.cls}`}>
+                            {st.short}
+                          </span>
+                        </div>
                       </div>
-                    </div>
-                    <div className="text-[13px] font-medium text-ink-primary line-clamp-2 leading-snug mb-1.5">
-                      {inc.title}
-                    </div>
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
-                      <span className="inline-flex items-center gap-1.5">
-                        <span
-                          className={`w-1.5 h-1.5 rounded-full ${
-                            inc.involves_personal_data ? 'bg-rose-600' : 'bg-slate-400'
-                          }`}
-                        />
-                        <span>{inc.involves_personal_data ? 'Datos personales' : 'Técnico'}</span>
-                        {inc.mc_code && <span className="text-ink-secondary">· Plan</span>}
-                      </span>
-                      <span className="truncate max-w-[140px]">{inc.assigned_to || 'Sin asignar'}</span>
-                    </div>
-                  </button>
-                );
-              })
-            )}
+                      <div className="text-[13px] font-medium text-ink-primary line-clamp-2 leading-snug mb-1.5">
+                        {inc.title}
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
+                        <span className="inline-flex items-center gap-1.5">
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full ${
+                              inc.involves_personal_data ? 'bg-rose-600' : 'bg-slate-400'
+                            }`}
+                          />
+                          <span>{inc.involves_personal_data ? 'Datos personales' : 'Técnico'}</span>
+                          {inc.mc_code && <span className="text-ink-secondary">· Plan</span>}
+                        </span>
+                        <span className="truncate max-w-[140px]">{inc.assigned_to || 'Sin asignar'}</span>
+                      </div>
+                    </button>
+                  );
+                })
+              )}
+            </div>
           </div>
         </section>
 
@@ -703,7 +840,7 @@ window.IncidentsView = function IncidentsView({
               </div>
 
               {/* Contenido por Pestaña */}
-              <div className="p-4 sm:p-5 text-xs flex-1 overflow-y-auto">
+              <div key={`${selectedIncident.id}-${activeTab}`} className="p-4 sm:p-5 text-xs flex-1 overflow-y-auto anim-settle">
                 {activeTab === 'evaluacion' && (
                   <form onSubmit={handleSaveEvaluation} className="space-y-4">
                     <div className="p-3.5 rounded-lg bg-surface-ground border border-surface-border text-ink-secondary leading-relaxed">
@@ -889,7 +1026,18 @@ window.IncidentsView = function IncidentsView({
                       </div>
                     </div>
 
-                    <div className="flex justify-end">
+                    <div className="flex flex-wrap items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEvalForm(buildEvalState(selectedIncident));
+                          showToast('Cambios descartados en evaluación.', 'info');
+                        }}
+                        className="btn-secondary"
+                      >
+                        <window.Icon name="RotateCcw" size={14} />
+                        <span>Descartar cambios</span>
+                      </button>
                       <button type="submit" disabled={savingEval} className="btn-primary">
                         <window.Icon name="Save" size={14} />
                         <span>{savingEval ? 'Guardando...' : 'Guardar evaluación'}</span>
@@ -957,10 +1105,20 @@ window.IncidentsView = function IncidentsView({
                           placeholder="Referencia o evidencia (ticket, commit, oficio)"
                           className="flex-1 min-w-[200px] h-9 px-2.5 rounded-md border border-surface-control bg-surface-card text-xs"
                         />
-                        <button type="submit" disabled={addingAction} className="btn-primary">
-                          <window.Icon name="Plus" size={14} />
-                          <span>{addingAction ? 'Agregando...' : 'Agregar acción'}</span>
-                        </button>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setNewAction({ action_type: 'C', responsible: '', description: '', evidence: '' })}
+                            className="btn-secondary"
+                          >
+                            <window.Icon name="Eraser" size={14} />
+                            <span>Limpiar</span>
+                          </button>
+                          <button type="submit" disabled={addingAction} className="btn-primary">
+                            <window.Icon name="Plus" size={14} />
+                            <span>{addingAction ? 'Agregando...' : 'Agregar acción'}</span>
+                          </button>
+                        </div>
                       </div>
                     </form>
 
@@ -1020,6 +1178,38 @@ window.IncidentsView = function IncidentsView({
                       </div>
                     </div>
 
+                    {aiDraftingMc && (
+                      <div className="p-3 rounded-lg bg-surface-ground border border-surface-border text-ink-primary text-xs flex items-center gap-2.5 anim-settle">
+                        <window.Icon name="Loader2" size={15} className="animate-spin text-[var(--unsa-primary)] shrink-0" />
+                        <div className="space-y-0.5">
+                          <div className="font-semibold">Generando borrador asistido por IA…</div>
+                          <div className="text-ink-secondary leading-snug">
+                            Analizando el incidente y su control aplicable para proponer causa raíz y remediación (puede tomar 15–45 s).
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {!aiDraftingMc && mcNotice && (
+                      <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-950 text-xs flex items-start justify-between gap-3 anim-settle">
+                        <div className="flex items-start gap-2 min-w-0">
+                          <window.Icon name="Sparkles" size={15} className="text-emerald-700 mt-0.5 shrink-0" />
+                          <div className="space-y-0.5">
+                            <div className="font-semibold text-emerald-900">{mcNotice.source}</div>
+                            <div className="text-emerald-800 leading-snug">{mcNotice.detail}</div>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setMcNotice(null)}
+                          aria-label="Ocultar aviso"
+                          className="p-1 rounded text-emerald-800 hover:bg-emerald-100 cursor-pointer shrink-0"
+                        >
+                          <window.Icon name="X" size={14} />
+                        </button>
+                      </div>
+                    )}
+
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <div>
                         <label className="block font-medium text-ink-primary mb-1">Estado del plan</label>
@@ -1061,7 +1251,7 @@ window.IncidentsView = function IncidentsView({
                         rows={2}
                         value={mcForm.nonconformity_desc || ''}
                         onChange={(e) => setMcForm({ ...mcForm, nonconformity_desc: e.target.value })}
-                        className="w-full p-2.5 rounded-md border border-surface-control bg-surface-card text-xs"
+                        className={`w-full p-2.5 rounded-md border border-surface-control bg-surface-card text-xs ${mcHighlight ? 'field-autofilled' : ''}`}
                       />
                     </div>
                     <div>
@@ -1070,7 +1260,7 @@ window.IncidentsView = function IncidentsView({
                         rows={2}
                         value={mcForm.root_cause || ''}
                         onChange={(e) => setMcForm({ ...mcForm, root_cause: e.target.value })}
-                        className="w-full p-2.5 rounded-md border border-surface-control bg-surface-card text-xs"
+                        className={`w-full p-2.5 rounded-md border border-surface-control bg-surface-card text-xs ${mcHighlight ? 'field-autofilled' : ''}`}
                       />
                     </div>
                     <div>
@@ -1079,7 +1269,7 @@ window.IncidentsView = function IncidentsView({
                         rows={3}
                         value={mcForm.action_to_implement || ''}
                         onChange={(e) => setMcForm({ ...mcForm, action_to_implement: e.target.value })}
-                        className="w-full p-2.5 rounded-md border border-surface-control bg-surface-card text-xs"
+                        className={`w-full p-2.5 rounded-md border border-surface-control bg-surface-card text-xs ${mcHighlight ? 'field-autofilled' : ''}`}
                       />
                     </div>
 
@@ -1143,7 +1333,41 @@ window.IncidentsView = function IncidentsView({
                       </div>
                     </div>
 
-                    <div className="flex justify-end pt-2">
+                    <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMcForm((prev) => ({
+                            ...prev,
+                            nonconformity_desc: '',
+                            root_cause: '',
+                            action_to_implement: '',
+                            responsible_name: '',
+                            approved_by_name: '',
+                            notify_who: '',
+                            due_date: '',
+                            implemented_on: '',
+                            effectiveness_reviewed_on: '',
+                            doc_changes_required: '',
+                          }));
+                          showToast('Campos del plan vaciados.', 'info');
+                        }}
+                        className="btn-secondary"
+                      >
+                        <window.Icon name="Eraser" size={14} />
+                        <span>Limpiar campos</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMcForm(buildMcState(selectedIncident));
+                          showToast('Valores restaurados desde el último guardado.', 'info');
+                        }}
+                        className="btn-secondary"
+                      >
+                        <window.Icon name="RotateCcw" size={14} />
+                        <span>Restaurar</span>
+                      </button>
                       <button type="submit" disabled={savingMc} className="btn-primary">
                         <window.Icon name="Save" size={14} />
                         <span>{savingMc ? 'Guardando...' : 'Guardar plan correctivo'}</span>

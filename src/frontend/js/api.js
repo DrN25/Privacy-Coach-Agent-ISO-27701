@@ -75,7 +75,12 @@
         `<button type="button" onclick="window.fetchLegalRefGlobal && window.fetchLegalRefGlobal('ley29733', '${p}')" class="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-[11px] font-mono font-medium cursor-pointer mx-0.5">Ley 29733 Art. ${p}</button>`
       );
 
-    return { __html: window.marked ? window.marked.parse(processed) : processed };
+    const html = window.marked ? window.marked.parse(processed) : processed;
+    const wrappedTables = html
+      .replace(/<table(\b[^>]*)>/gi, '<div class="chat-table-scroll"><table$1>')
+      .replace(/<\/table>/gi, '</table></div>');
+
+    return { __html: wrappedTables };
   }
 
   window.PIMS_API = {

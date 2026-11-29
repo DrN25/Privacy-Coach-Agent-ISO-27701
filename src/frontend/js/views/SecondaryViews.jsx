@@ -86,13 +86,23 @@ window.MedidasCorrectivasView = function MedidasCorrectivasView({
         setMcModal({
           open: true,
           saving: false,
+          sourceMeta: {
+            filename: file.name,
+            matchedCode: data.matched_incident ? data.matched_incident.incident_code : null,
+          },
           data: {
             ...data.draft,
             id: null,
             incident_id: data.matched_incident ? String(data.matched_incident.id) : '',
           },
         });
-        showToast('Formato importado. Revisa los datos y guarda.', 'success');
+        showToast(
+          'Formato Word interpretado',
+          'success',
+          data.matched_incident
+            ? `Se vinculó con ${data.matched_incident.incident_code}. Revisa y guarda la medida.`
+            : 'Se preparó como medida independiente. Revisa y guarda.'
+        );
       } else {
         showToast(data.detail || 'No se pudo interpretar el archivo Word.', 'error');
       }
@@ -317,7 +327,7 @@ window.MedidasCorrectivasView = function MedidasCorrectivasView({
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ backgroundColor: 'var(--modal-overlay)' }}>
           <form
             onSubmit={handleSaveMcModal}
-            className="bg-surface-card border border-surface-border rounded-xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-xl overflow-hidden text-xs"
+            className="bg-surface-card border border-surface-border rounded-xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-xl overflow-hidden text-xs anim-modal"
           >
             <div className="px-5 py-3.5 border-b border-surface-border bg-surface-sidebar flex items-center justify-between gap-2">
               <div className="font-semibold text-sm text-ink-primary">
@@ -333,6 +343,19 @@ window.MedidasCorrectivasView = function MedidasCorrectivasView({
               </button>
             </div>
             <div className="p-5 flex-1 overflow-y-auto space-y-3.5">
+              {mcModal.sourceMeta && (
+                <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-950 text-xs space-y-0.5">
+                  <div className="font-semibold flex items-center gap-1.5 text-emerald-900">
+                    <window.Icon name="FileCheck2" size={14} className="text-emerald-700" />
+                    <span>Importado desde «{mcModal.sourceMeta.filename}»</span>
+                  </div>
+                  <div className="text-emerald-800">
+                    {mcModal.sourceMeta.matchedCode
+                      ? `Coincidencia detectada con el expediente ${mcModal.sourceMeta.matchedCode}. Revisa los campos cargados y pulsa «Guardar medida».`
+                      : 'Cargado como medida independiente (sin incidente asociado). Revisa los campos y pulsa «Guardar medida».'}
+                  </div>
+                </div>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-medium text-ink-primary mb-1">Incidente asociado (opcional)</label>
@@ -450,14 +473,42 @@ window.MedidasCorrectivasView = function MedidasCorrectivasView({
                 </div>
               </div>
             </div>
-            <div className="px-5 py-3 border-t border-surface-border bg-surface-sidebar flex justify-end gap-2">
-              <button type="button" onClick={() => setMcModal({ open: false, saving: false, data: null })} className="btn-secondary btn-sm">
-                Cancelar
-              </button>
-              <button type="submit" disabled={mcModal.saving} className="btn-primary btn-sm">
-                <window.Icon name="Save" size={14} />
-                <span>{mcModal.saving ? 'Guardando...' : 'Guardar medida'}</span>
-              </button>
+            <div className="px-5 py-3 border-t border-surface-border bg-surface-sidebar flex justify-between gap-2">
+              <div>
+                {!mcModal.data.id && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setMcModal((p) => ({
+                        ...p,
+                        data: {
+                          ...p.data,
+                          incident_id: '',
+                          due_date: '',
+                          nonconformity_desc: '',
+                          root_cause: '',
+                          action_to_implement: '',
+                          responsible_name: '',
+                          approved_by_name: '',
+                        },
+                      }))
+                    }
+                    className="btn-secondary btn-sm"
+                  >
+                    <window.Icon name="Eraser" size={13} />
+                    <span>Limpiar</span>
+                  </button>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <button type="button" onClick={() => setMcModal({ open: false, saving: false, data: null })} className="btn-secondary btn-sm">
+                  Cancelar
+                </button>
+                <button type="submit" disabled={mcModal.saving} className="btn-primary btn-sm">
+                  <window.Icon name="Save" size={14} />
+                  <span>{mcModal.saving ? 'Guardando...' : 'Guardar medida'}</span>
+                </button>
+              </div>
             </div>
           </form>
         </div>
@@ -466,7 +517,7 @@ window.MedidasCorrectivasView = function MedidasCorrectivasView({
       {/* Modal Vista Previa Acta Directiva */}
       {d35Modal.open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ backgroundColor: 'var(--modal-overlay)' }}>
-          <div className="bg-surface-card border border-surface-border rounded-xl max-w-3xl w-full max-h-[85vh] flex flex-col shadow-xl overflow-hidden">
+          <div className="bg-surface-card border border-surface-border rounded-xl max-w-3xl w-full max-h-[85vh] flex flex-col shadow-xl overflow-hidden anim-modal">
             <div className="px-5 py-3.5 border-b border-surface-border bg-surface-sidebar flex items-center justify-between gap-2">
               <div className="font-semibold text-sm text-ink-primary">
                 Acta de revisión por la dirección
@@ -515,12 +566,19 @@ window.InspectorView = function InspectorView({
   const [aiBusy, setAiBusy] = useState(false);
   const [autoAiAfterUpload, setAutoAiAfterUpload] = useState(false);
   const [aiSummary, setAiSummary] = useState(null);
+  const [actionBanner, setActionBanner] = useState(null);
+  const [busyLabel, setBusyLabel] = useState('');
   const [draftingId, setDraftingId] = useState(null);
   const fileRef = useRef(null);
 
   const loadView = async () => {
     const res = await fetch('/api/database-view', { cache: 'no-store' });
-    if (res.ok) setDbView(await res.json());
+    if (res.ok) {
+      const data = await res.json();
+      setDbView(data);
+      return data;
+    }
+    return null;
   };
 
   useEffect(() => {
@@ -529,27 +587,40 @@ window.InspectorView = function InspectorView({
 
   const handleResetInspector = async () => {
     setBusy(true);
+    setBusyLabel('Limpiando archivos y hallazgos temporales de la bandeja...');
     try {
       const res = await apiFetch('/api/reset', { method: 'POST' });
       if (res.ok) {
         setAiSummary(null);
-        showToast('Bandeja limpiada. Lista para analizar un nuevo documento.', 'info');
+        setActionBanner(null);
+        showToast('Bandeja limpiada', 'info', 'Lista para analizar un nuevo documento o esquema.');
         await loadView();
       }
     } finally {
       setBusy(false);
+      setBusyLabel('');
     }
   };
 
   const handleRunAiInspector = async (archivoId = null) => {
     setAiBusy(true);
+    setBusyLabel('Consultando al asistente documental contra los 78 controles ISO 27701...');
     try {
       const qs = archivoId ? `?archivo_id=${encodeURIComponent(archivoId)}` : '';
       const res = await apiFetch(`/api/inspector/ai-analyze${qs}`, { method: 'POST' });
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
         setAiSummary(data);
-        showToast(data.mensaje || 'Análisis asistido completado.', data.ai_executed ? 'success' : 'info');
+        setActionBanner({
+          title: `Análisis IA completado (${data.hallazgos_nuevos || 0} hallazgos nuevos)`,
+          detail: 'Revisa los hallazgos en la lista inferior y usa «Registrar como incidente» para abrir el formulario prellenado.',
+          showAiCta: false,
+        });
+        showToast(
+          'Análisis documental IA completado',
+          data.ai_executed ? 'success' : 'info',
+          `${data.hallazgos_nuevos || 0} hallazgos adicionales detectados.`
+        );
         await loadView();
       } else {
         showToast(data.detail || 'Error al ejecutar análisis asistido.', 'error');
@@ -558,20 +629,29 @@ window.InspectorView = function InspectorView({
       showToast('Error de red durante el análisis.', 'error');
     } finally {
       setAiBusy(false);
+      setBusyLabel('');
     }
   };
 
   const handleLoadMockups = async () => {
     setBusy(true);
+    setBusyLabel('Indexando y auditando el corpus documental institucional...');
     try {
       const res = await apiFetch('/api/load-mockups', { method: 'POST' });
       const data = await res.json();
       if (res.ok) {
-        showToast(data.mensaje || 'Documentos institucionales auditados.', 'success');
-        await loadView();
+        const updated = await loadView();
+        const totalH = updated?.hallazgos?.length || 0;
+        setActionBanner({
+          title: 'Corpus institucional procesado',
+          detail: `Se indexaron ${updated?.archivos?.length || 0} documentos y se detectaron ${totalH} hallazgos normativos listos para revisar o promover a incidente.`,
+          showAiCta: true,
+        });
+        showToast('Corpus institucional auditado', 'success', `${totalH} hallazgos disponibles en la bandeja.`);
       }
     } finally {
       setBusy(false);
+      setBusyLabel('');
     }
   };
 
@@ -579,6 +659,7 @@ window.InspectorView = function InspectorView({
     const file = e.target.files?.[0];
     if (!file) return;
     setBusy(true);
+    setBusyLabel(`Extrayendo texto y evaluando reglas sobre '${file.name}'...`);
     try {
       const fd = new FormData();
       fd.append('file', file);
@@ -586,8 +667,22 @@ window.InspectorView = function InspectorView({
       const data = await res.json();
       if (res.ok) {
         await apiFetch('/api/reanalyze', { method: 'POST' });
-        showToast(`Archivo '${file.name}' analizado.`, 'success');
-        await loadView();
+        const updated = await loadView();
+        const matchingH = (updated?.hallazgos || []).filter((h) => h.origen_archivo === file.name).length;
+        setActionBanner({
+          title: `Archivo '${file.name}' procesado correctamente`,
+          detail: `Detectados ${matchingH} hallazgos directos en este documento. ${
+            autoAiAfterUpload
+              ? 'Ejecutando análisis profundo con IA...'
+              : 'Puedes ejecutar «Analizar con IA» para detectar brechas adicionales o promover un hallazgo a incidente.'
+          }`,
+          showAiCta: !autoAiAfterUpload,
+        });
+        showToast(
+          `Archivo '${file.name}' procesado`,
+          'success',
+          `${matchingH} hallazgos detectados. Revisa la lista inferior.`
+        );
         if (autoAiAfterUpload && data.archivo_id) {
           await handleRunAiInspector(data.archivo_id);
         }
@@ -598,6 +693,7 @@ window.InspectorView = function InspectorView({
       showToast('Error de red al subir el archivo.', 'error');
     } finally {
       setBusy(false);
+      setBusyLabel('');
       e.target.value = '';
     }
   };
@@ -617,6 +713,11 @@ window.InspectorView = function InspectorView({
         return;
       }
       if (data.draft) {
+        showToast(
+          'Borrador de expediente preparado',
+          'success',
+          `Se prellenaron los 3 pasos desde el hallazgo ${h.codigo_regla || ''}. Revisa y confirma para registrarlo.`.trim()
+        );
         onOpenPromoteModal && onOpenPromoteModal(data.draft, {
           findingId: h.id,
           ruleCode: h.codigo_regla,
@@ -711,8 +812,47 @@ window.InspectorView = function InspectorView({
         <span className="text-ink-muted">Formatos admitidos: SQL, PDF, Word (.docx), MD y TXT</span>
       </div>
 
+      {(busy || aiBusy) && busyLabel && (
+        <div className="p-3.5 rounded-lg bg-surface-card border border-[var(--unsa-primary)] text-xs flex items-center gap-3 anim-settle">
+          <span className="w-4 h-4 border-2 border-[var(--unsa-primary)] border-t-transparent rounded-full animate-spin shrink-0"></span>
+          <span className="font-medium text-ink-primary">{busyLabel}</span>
+        </div>
+      )}
+
+      {actionBanner && !(busy || aiBusy) && (
+        <div className="p-3.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-950 text-xs flex flex-wrap items-center justify-between gap-3 anim-settle">
+          <div className="flex items-start gap-2.5 min-w-0 flex-1">
+            <window.Icon name="CheckCircle2" size={16} className="text-emerald-700 mt-0.5 shrink-0" />
+            <div>
+              <div className="font-semibold text-emerald-900">{actionBanner.title}</div>
+              <div className="text-emerald-800 mt-0.5 leading-snug">{actionBanner.detail}</div>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {actionBanner.showAiCta && (dbView.archivos?.length > 0) && (
+              <button
+                type="button"
+                onClick={() => handleRunAiInspector(null)}
+                className="btn-secondary btn-sm border-emerald-300 text-emerald-900 bg-white"
+              >
+                <window.Icon name="Sparkles" size={13} />
+                <span>Ejecutar análisis IA</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setActionBanner(null)}
+              aria-label="Cerrar resumen"
+              className="p-1 rounded text-emerald-800 hover:bg-emerald-100 cursor-pointer"
+            >
+              <window.Icon name="X" size={14} />
+            </button>
+          </div>
+        </div>
+      )}
+
       {aiSummary && (
-        <div className="p-3.5 rounded-lg bg-surface-ground border border-surface-border text-xs space-y-1">
+        <div className="p-3.5 rounded-lg bg-surface-ground border border-surface-border text-xs space-y-1 anim-settle">
           <div className="font-semibold text-ink-primary flex items-center gap-2">
             <window.Icon name="Sparkles" size={14} className="text-[var(--unsa-primary)]" />
             <span>Diagnóstico documental · Tipo identificado: {aiSummary.tipo_documento} ({aiSummary.hallazgos_nuevos} nuevos hallazgos)</span>
@@ -816,15 +956,22 @@ window.InspectorView = function InspectorView({
 window.ControlesIsoDocsView = function ControlesIsoDocsView({
   controls,
   documents,
+  initialSubTab,
   onFilterByControl,
   onInspectDocument,
   onOpenLegalModal,
 }) {
   const { useState, useEffect } = React;
-  const [subTab, setSubTab] = useState('controls');
+  const [subTab, setSubTab] = useState(initialSubTab || 'controls');
   const [tableFilter, setTableFilter] = useState('ALL');
   const [q, setQ] = useState('');
   const [templates, setTemplates] = useState([]);
+
+  useEffect(() => {
+    if (initialSubTab) {
+      setSubTab(initialSubTab);
+    }
+  }, [initialSubTab]);
 
   useEffect(() => {
     fetch('/api/templates/pims')

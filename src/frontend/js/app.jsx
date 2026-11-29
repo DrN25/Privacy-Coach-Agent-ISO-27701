@@ -49,6 +49,7 @@ function App() {
   const [assets, setAssets] = useState([]);
   const [controls, setControls] = useState([]);
   const [documents, setDocuments] = useState([]);
+  const [controlsInitialTab, setControlsInitialTab] = useState('controls');
 
   // Modales y panel asistente
   const [createModalOpen, setCreateModalOpen] = useState(false);
@@ -61,11 +62,16 @@ function App() {
 
   const [legalModal, setLegalModal] = useState({ open: false, loading: false, tipo: '', data: null });
   const [inspectDocModal, setInspectDocModal] = useState({ open: false, loading: false, data: null });
-  const [toast, setToast] = useState({ visible: false, message: '', type: 'info' });
+  const [toast, setToast] = useState({ visible: false, id: 0, message: '', detail: '', type: 'info' });
+  const toastTimerRef = useRef(null);
 
-  const showToast = useCallback((message, type = 'info') => {
-    setToast({ visible: true, message, type });
-    setTimeout(() => setToast((prev) => ({ ...prev, visible: false })), 4000);
+  const showToast = useCallback((message, type = 'info', detail = '') => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    const id = Date.now();
+    setToast({ visible: true, id, message, detail, type });
+    toastTimerRef.current = setTimeout(() => {
+      setToast((prev) => (prev.id === id ? { ...prev, visible: false } : prev));
+    }, 5200);
   }, []);
 
   const fetchLegalReference = useCallback(async (tipo, refId) => {
@@ -221,19 +227,32 @@ function App() {
   ];
 
   const themeOptions = [
-    { id: 'sillar-lacre', label: 'Lacre' },
-    { id: 'sillar-cobalto', label: 'Cobalto' },
-    { id: 'sillar-terracota', label: 'Terracota' },
-    { id: 'pizarra', label: 'Pizarra' },
+    { id: 'sillar-lacre', label: 'Estilo 1 · Lacre institucional' },
+    { id: 'sillar-cobalto', label: 'Estilo 2 · Cobalto técnico' },
+    { id: 'sillar-terracota', label: 'Estilo 3 · Terracota cálido' },
+    { id: 'pizarra', label: 'Estilo 4 · Pizarra oscuro' },
   ];
+
+  const handleGoHome = () => {
+    setActiveModule('incidentes');
+    setActiveTab('evaluacion');
+    setFilters(DEFAULT_FILTERS);
+    setMobileMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-surface-ground text-ink-primary font-sans">
       {/* Navegación Lateral Izquierda */}
       <aside className={`${mobileMenuOpen ? 'fixed inset-0 z-40 flex' : 'hidden lg:flex'} w-full lg:w-[268px] shrink-0 flex-col bg-surface-sidebar px-5 py-4 lg:sticky lg:top-0 lg:h-screen`}>
-        {/* Identidad Institucional */}
+        {/* Identidad Institucional (clic vuelve al inicio del módulo principal) */}
         <div className="flex items-center justify-between gap-2 pb-4 mb-2 border-b border-surface-border">
-          <div className="flex items-center gap-2.5 min-w-0">
+          <button
+            type="button"
+            onClick={handleGoHome}
+            title="Volver al inicio (Incidentes y brechas)"
+            className="flex items-center gap-2.5 min-w-0 text-left rounded-lg p-1 -m-1 hover:bg-surface-elevated transition-colors cursor-pointer"
+          >
             <window.UnsaMark size={30} />
             <div className="min-w-0">
               <div className="font-semibold text-[13.5px] text-ink-primary leading-tight truncate">
@@ -243,7 +262,7 @@ function App() {
                 Auditoría UNSA
               </div>
             </div>
-          </div>
+          </button>
           <button
             type="button"
             onClick={() => setMobileMenuOpen(false)}
@@ -304,13 +323,22 @@ function App() {
                 setChatDrawerOpen((o) => !o);
                 setMobileMenuOpen(false);
               }}
-              className="w-full h-9 px-3 rounded-lg border border-surface-control bg-surface-card hover:bg-surface-elevated text-ink-primary text-[13px] font-medium flex items-center justify-between gap-2 transition-colors cursor-pointer"
+              aria-expanded={chatDrawerOpen}
+              className={`w-full h-9 px-3 rounded-lg border text-[13px] font-medium flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                chatDrawerOpen
+                  ? 'border-[var(--unsa-primary)] bg-[var(--active-card-bg)] text-ink-primary font-semibold'
+                  : 'border-surface-control bg-surface-card hover:bg-surface-elevated text-ink-primary'
+              }`}
             >
               <span className="flex items-center gap-2.5 min-w-0">
                 <window.Icon name="MessageSquareText" size={16} className="text-[var(--unsa-primary)]" />
                 <span className="truncate">Consultor de auditoría</span>
               </span>
-              <window.Icon name="ChevronRight" size={14} className="text-ink-muted" />
+              <window.Icon
+                name="ChevronRight"
+                size={14}
+                className={`text-ink-muted transition-transform duration-200 ${chatDrawerOpen ? 'rotate-180 text-[var(--unsa-primary)]' : ''}`}
+              />
             </button>
             {selectedIncident && (
               <div className="mt-2 px-1 text-xs text-ink-muted truncate">
@@ -326,23 +354,21 @@ function App() {
         {/* Apariencia y perfil activo */}
         <div className="pt-4 mt-auto border-t border-surface-border space-y-3">
           <div>
-            <div className="text-xs font-medium text-ink-muted mb-1.5">Apariencia</div>
-            <div className="grid grid-cols-4 gap-1">
+            <label htmlFor="theme-select" className="block text-xs font-medium text-ink-muted mb-1.5">
+              Apariencia
+            </label>
+            <select
+              id="theme-select"
+              value={theme}
+              onChange={(e) => setTheme(e.target.value)}
+              className="w-full h-8 px-2.5 rounded-md border border-surface-control bg-surface-card text-xs text-ink-primary"
+            >
               {themeOptions.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => setTheme(t.id)}
-                  className={`h-7 rounded-md border text-[11px] font-medium transition-colors cursor-pointer ${
-                    theme === t.id
-                      ? 'bg-[var(--unsa-primary)] text-white border-[var(--unsa-primary)] font-semibold'
-                      : 'bg-surface-card text-ink-secondary border-surface-border hover:text-ink-primary'
-                  }`}
-                >
+                <option key={t.id} value={t.id}>
                   {t.label}
-                </button>
+                </option>
               ))}
-            </div>
+            </select>
           </div>
 
           <div>
@@ -376,10 +402,15 @@ function App() {
           <window.Icon name="Menu" size={18} />
           <span>Menú</span>
         </button>
-        <div className="flex items-center gap-2 min-w-0">
+        <button
+          type="button"
+          onClick={handleGoHome}
+          aria-label="Volver al inicio"
+          className="flex items-center gap-2 min-w-0 cursor-pointer"
+        >
           <window.UnsaMark size={22} />
           <span className="font-semibold text-xs text-ink-primary truncate">Gestión de Privacidad</span>
-        </div>
+        </button>
         <button
           type="button"
           onClick={() => setChatDrawerOpen(true)}
@@ -466,6 +497,7 @@ function App() {
             <window.ControlesIsoDocsView
               controls={controls}
               documents={documents}
+              initialSubTab={controlsInitialTab}
               onFilterByControl={(cid) => {
                 setFilters({ ...DEFAULT_FILTERS, control_id: cid });
                 setActiveModule('incidentes');
@@ -500,11 +532,26 @@ function App() {
         onClose={() => setChatDrawerOpen(false)}
         uiContext={uiContext}
         selectedIncident={selectedIncident}
+        incidents={incidents}
         messages={chatMessages}
         onSendMessage={handleSendChat}
         chatInput={chatInput}
         setChatInput={setChatInput}
         chatLoading={chatLoading}
+        onNavigateModule={(mod) => {
+          if (mod === 'controles') setControlsInitialTab('controls');
+          setActiveModule(mod);
+        }}
+        onOpenIncidentById={async (incId) => {
+          setActiveModule('incidentes');
+          setActiveTab('evaluacion');
+          await loadIncidentDetail(incId);
+        }}
+        onOpenTemplates={() => {
+          setControlsInitialTab('templates');
+          setActiveModule('controles');
+        }}
+        showToast={showToast}
       />
 
       {/* Modal Creación 3 pasos */}
@@ -536,7 +583,7 @@ function App() {
       {/* Modal Referencia Normativa */}
       {legalModal.open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ backgroundColor: 'var(--modal-overlay)' }}>
-          <div className="bg-surface-card border border-surface-border rounded-xl max-w-2xl w-full max-h-[82vh] flex flex-col shadow-xl overflow-hidden">
+          <div className="bg-surface-card border border-surface-border rounded-xl max-w-2xl w-full max-h-[82vh] flex flex-col shadow-xl overflow-hidden anim-modal">
             <div className="px-5 py-3.5 border-b border-surface-border bg-surface-sidebar flex items-center justify-between gap-3">
               <div className="font-semibold text-sm text-ink-primary flex items-center gap-2">
                 <window.Icon name="Scale" size={16} className="text-[var(--unsa-primary)]" />
@@ -577,7 +624,7 @@ function App() {
       {/* Modal Inspección Documental */}
       {inspectDocModal.open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ backgroundColor: 'var(--modal-overlay)' }}>
-          <div className="bg-surface-card border border-surface-border rounded-xl max-w-3xl w-full max-h-[85vh] flex flex-col shadow-xl overflow-hidden">
+          <div className="bg-surface-card border border-surface-border rounded-xl max-w-3xl w-full max-h-[85vh] flex flex-col shadow-xl overflow-hidden anim-modal">
             <div className="px-5 py-3.5 border-b border-surface-border bg-surface-sidebar flex items-center justify-between gap-3">
               <div className="font-semibold text-sm text-ink-primary flex items-center gap-2 min-w-0">
                 <window.Icon name="FileText" size={16} className="text-[var(--unsa-primary)]" />
@@ -631,18 +678,46 @@ function App() {
         </div>
       )}
 
-      {/* Notificación Toast */}
+      {/* Notificación Toast adaptada al tema activo */}
       {toast.visible && (
         <div
+          key={toast.id}
           role="status"
-          className="fixed bottom-4 left-4 z-50 px-3.5 py-2.5 rounded-lg bg-surface-card border border-surface-control text-xs text-ink-primary shadow-lg flex items-center gap-2"
+          aria-live="polite"
+          data-toast-type={toast.type}
+          className="fixed top-4 right-4 z-50 w-[min(410px,calc(100vw-2rem))] rounded-xl overflow-hidden anim-toast pims-toast"
         >
-          <window.Icon
-            name={toast.type === 'error' ? 'AlertCircle' : toast.type === 'info' ? 'Info' : 'CheckCircle2'}
-            size={15}
-            className={toast.type === 'error' ? 'text-rose-600' : toast.type === 'info' ? 'text-sky-600' : 'text-emerald-600'}
-          />
-          <span>{toast.message}</span>
+          <div className="pims-toast-topband w-full" />
+          <div className="px-4 py-3 flex items-start gap-3">
+            <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 pims-toast-icon">
+              <window.Icon
+                name={toast.type === 'error' ? 'AlertCircle' : toast.type === 'success' ? 'CheckCircle2' : 'Sparkles'}
+                size={16}
+              />
+            </div>
+            <div className="flex-1 min-w-0 text-xs">
+              <div className="flex items-center gap-2 mb-0.5">
+                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium pims-toast-eyebrow">
+                  {toast.type === 'error' ? 'Requiere atención' : toast.type === 'success' ? 'Completado' : 'Aviso'}
+                </span>
+              </div>
+              <div className="font-semibold leading-snug text-ink-primary">{toast.message}</div>
+              {toast.detail && (
+                <div className="text-ink-secondary mt-0.5 leading-snug">{toast.detail}</div>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => setToast((prev) => ({ ...prev, visible: false }))}
+              aria-label="Cerrar notificación"
+              className="p-1 -m-1 rounded text-ink-muted hover:text-ink-primary hover:bg-surface-elevated cursor-pointer shrink-0 transition-colors"
+            >
+              <window.Icon name="X" size={14} />
+            </button>
+          </div>
+          <div className="h-[2.5px] w-full toast-bar-track">
+            <div className="h-full w-full toast-bar" />
+          </div>
         </div>
       )}
     </div>
