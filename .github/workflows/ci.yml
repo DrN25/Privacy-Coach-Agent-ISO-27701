@@ -85,6 +85,7 @@ jobs:
           test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:18000/)" = "401"
           curl --fail --silent --user auditor:secret http://127.0.0.1:18000/ > /dev/null
           curl --fail --silent --user auditor:secret http://127.0.0.1:18000/api/incidents | grep -q "INC-UNSA-"
+          curl --fail --silent --user auditor:secret http://127.0.0.1:18000/api/db/info | grep -q "unsa_info"
 
       - name: Validate VPS deployment configuration
         env:
@@ -139,8 +140,10 @@ jobs:
             --exclude=.venv \
             --exclude=**/node_modules \
             --exclude=*.bak \
-            --exclude=src/data/*.db \
+            --exclude=src/data/*.db* \
             --exclude=src/data/uploads \
+            --exclude=src/data/evidencias_uploads \
+            --exclude=temp \
             -czf "$RUNNER_TEMP/privacy-coach.tar.gz" .
           ssh -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" 'mkdir -p ~/privacy-coach'
           scp -P "$VPS_PORT" "$RUNNER_TEMP/privacy-coach.tar.gz" \

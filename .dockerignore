@@ -16,6 +16,8 @@ docs
 .ua
 fuentes_normativas_pdf
 src/data/*.db-journal
+src/data/*.db-wal
+src/data/*.db-shm
 src/data/*.db
 src/data/*.bak
 src/data/uploads

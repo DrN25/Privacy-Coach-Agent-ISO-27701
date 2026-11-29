@@ -144,19 +144,22 @@ function App() {
     loadIncidents();
   }, [loadIncidents]);
 
-  useEffect(() => {
-    Promise.all([
-      fetch('/api/users').then((r) => r.ok ? r.json() : { users: [] }),
-      fetch('/api/unsa-assets').then((r) => r.ok ? r.json() : { assets: [] }),
-      fetch('/api/controls/iso27701').then((r) => r.ok ? r.json() : { controls: [] }),
-      fetch('/api/mockups').then((r) => r.ok ? r.json() : { mockups: [] }),
-    ]).then(([uData, aData, cData, dData]) => {
-      setUsers(uData.users || []);
-      setAssets(aData.assets || []);
-      setControls(cData.controls || []);
-      setDocuments(dData.mockups || []);
-    });
+  const loadCatalogs = useCallback(async () => {
+    const [uData, aData, cData, dData] = await Promise.all([
+      fetch('/api/users', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : { users: [] })),
+      fetch('/api/unsa-assets', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : { assets: [] })),
+      fetch('/api/controls/iso27701', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : { controls: [] })),
+      fetch('/api/mockups', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : { mockups: [] })),
+    ]);
+    setUsers(uData.users || []);
+    setAssets(aData.assets || []);
+    setControls(cData.controls || []);
+    setDocuments(dData.mockups || []);
   }, []);
+
+  useEffect(() => {
+    loadCatalogs();
+  }, [loadCatalogs]);
 
   const handleInspectDocument = async (archivoIdOrName) => {
     setInspectDocModal({ open: true, loading: true, data: null });
@@ -286,11 +289,10 @@ function App() {
                   setActiveModule(item.id);
                   setMobileMenuOpen(false);
                 }}
-                className={`w-full h-9 px-3 rounded-lg text-left text-[13px] flex items-center justify-between gap-2 transition-colors cursor-pointer ${
-                  active
-                    ? 'bg-[var(--active-nav-bg)] text-ink-primary font-semibold'
-                    : 'text-ink-secondary hover:bg-surface-elevated hover:text-ink-primary'
-                }`}
+                className={`w-full h-9 px-3 rounded-lg text-left text-[13px] flex items-center justify-between gap-2 transition-colors cursor-pointer ${active
+                  ? 'bg-[var(--active-nav-bg)] text-ink-primary font-semibold'
+                  : 'text-ink-secondary hover:bg-surface-elevated hover:text-ink-primary'
+                  }`}
               >
                 <span className="flex items-center gap-2.5 min-w-0">
                   <window.Icon
@@ -302,11 +304,10 @@ function App() {
                 </span>
                 {item.badge !== null && item.badge > 0 && (
                   <span
-                    className={`tabular-nums text-[11px] font-medium px-1.5 py-0.5 rounded-md ${
-                      active
-                        ? 'bg-surface-card text-ink-primary border border-surface-border'
-                        : 'text-ink-muted'
-                    }`}
+                    className={`tabular-nums text-[11px] font-medium px-1.5 py-0.5 rounded-md ${active
+                      ? 'bg-surface-card text-ink-primary border border-surface-border'
+                      : 'text-ink-muted'
+                      }`}
                   >
                     {item.badge}
                   </span>
@@ -324,11 +325,10 @@ function App() {
                 setMobileMenuOpen(false);
               }}
               aria-expanded={chatDrawerOpen}
-              className={`w-full h-9 px-3 rounded-lg border text-[13px] font-medium flex items-center justify-between gap-2 transition-colors cursor-pointer ${
-                chatDrawerOpen
-                  ? 'border-[var(--unsa-primary)] bg-[var(--active-card-bg)] text-ink-primary font-semibold'
-                  : 'border-surface-control bg-surface-card hover:bg-surface-elevated text-ink-primary'
-              }`}
+              className={`w-full h-9 px-3 rounded-lg border text-[13px] font-medium flex items-center justify-between gap-2 transition-colors cursor-pointer ${chatDrawerOpen
+                ? 'border-[var(--unsa-primary)] bg-[var(--active-card-bg)] text-ink-primary font-semibold'
+                : 'border-surface-control bg-surface-card hover:bg-surface-elevated text-ink-primary'
+                }`}
             >
               <span className="flex items-center gap-2.5 min-w-0">
                 <window.Icon name="MessageSquareText" size={16} className="text-[var(--unsa-primary)]" />
@@ -513,7 +513,10 @@ function App() {
               assets={assets}
               showToast={showToast}
               onConfigUpdated={async () => {
-                const list = await loadIncidents(DEFAULT_FILTERS);
+                const [list] = await Promise.all([
+                  loadIncidents(DEFAULT_FILTERS),
+                  loadCatalogs(),
+                ]);
                 setInspectorRefreshKey((k) => k + 1);
                 if (list.length > 0) {
                   await loadIncidentDetail(list[0].id);

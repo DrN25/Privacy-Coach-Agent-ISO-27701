@@ -5,7 +5,7 @@ Recupera el inventario de datos, tablas y cláusulas desde SQLite (Local Knowled
 
 from typing import Dict, Any
 from .state import AuditState
-from ..infrastructure.repository import repository
+from ..infrastructure.repositories import repository
 
 
 def nodo_context_agent(state: AuditState) -> Dict[str, Any]:

@@ -5,9 +5,9 @@ Consulta el grafo NetworkX y la base de 588 resoluciones sancionadoras de la ANP
 
 from typing import Dict, Any, List, Optional
 from .state import AuditState
-from ..graph_engine import PIMSGraphEngine
 from ..core.config import settings
-from ..infrastructure.unsa_a2a_client import unsa_a2a_client
+from ..infrastructure.clients.unsa_a2a_client import unsa_a2a_client
+from ..infrastructure.knowledge import PIMSGraphEngine
 
 _graph_engine: Optional[PIMSGraphEngine] = None
 

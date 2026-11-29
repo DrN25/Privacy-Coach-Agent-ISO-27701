@@ -1,23 +1,29 @@
 """
 Router de Consultas Normativas y Grafo de Conocimiento (PIMS & Redes Legales).
-Endpoints: /api/subgraph/{control_id}, /api/legal-reference/{tipo}/{ref_id}.
+Endpoints: /api/controls/iso27701, /api/subgraph/{control_id}, /api/legal-reference/{tipo}/{ref_id}.
 """
 
-import os
 import json
-from fastapi import APIRouter, HTTPException, Query
+import os
 from typing import Optional
 
-from ...knowledge_bridge import knowledge_bridge
-from ...infrastructure.repository import repository
+from fastapi import APIRouter, HTTPException, Query
+
+from ...core.paths import KB_DATASETS_DIR
+from ...infrastructure.knowledge import knowledge_bridge
+from ..dependencies import RepoDep
 
 router = APIRouter(tags=["Normative"])
 
 
 @router.get("/api/controls/iso27701")
-def list_iso27701_controls(table: Optional[str] = Query(default=None), q: Optional[str] = Query(default=None)):
+def list_iso27701_controls(
+    repo: RepoDep,
+    table: Optional[str] = Query(default=None),
+    q: Optional[str] = Query(default=None),
+):
     """Retorna el catálogo completo de los 78 controles ISO/IEC 27701:2025 con conteo vivo de incidentes."""
-    counts = repository.contar_incidentes_por_control()
+    counts = repo.contar_incidentes_por_control()
     controls = []
     for cid, ctrl in knowledge_bridge.engine.controls_map.items():
         if table and table.upper() != "ALL" and (ctrl.get("table") or "").upper() != table.upper():
@@ -60,11 +66,6 @@ def get_legal_reference(tipo: str, ref_id: str):
     else:
         raise HTTPException(status_code=400, detail="Tipo debe ser 'control', 'articulo' o 'sancion'.")
 
-    base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-    datasets_dir = os.path.join(base_dir, "knowledge_base", "datasets")
-    if not os.path.exists(datasets_dir):
-        datasets_dir = os.path.join(os.path.dirname(base_dir), "knowledge_base", "datasets")
-
     if tipo_normalizado == "control":
         ctrl = knowledge_bridge.engine.get_control(ref_id)
         if not ctrl:
@@ -98,12 +99,12 @@ def get_legal_reference(tipo: str, ref_id: str):
             "descripcion": f"Estándar {ctrl.get('standard', 'ISO/IEC 27701:2025')} - Rol: {ctrl.get('role', 'Controller/Processor')}",
             "guia_implementacion": bridge.get("directiva_seguridad", "Aplicación de controles técnicos y organizativos obligatorios."),
             "data": ctrl,
-            "principios_vinculados": principios
+            "principios_vinculados": principios,
         }
 
-    elif tipo_normalizado == "articulo":
-        ley_path = os.path.join(datasets_dir, "ley_29733_articulos.json")
-        if not os.path.exists(ley_path):
+    if tipo_normalizado == "articulo":
+        ley_path = KB_DATASETS_DIR / "ley_29733_articulos.json"
+        if not ley_path.exists():
             raise HTTPException(status_code=404, detail="Dataset de Ley 29733 no encontrado.")
         with open(ley_path, "r", encoding="utf-8") as f:
             ley_data = json.load(f)
@@ -133,24 +134,24 @@ def get_legal_reference(tipo: str, ref_id: str):
             "texto_oficial": articulo.get("texto", ""),
             "descripcion": articulo.get("texto", ""),
             "guia_implementacion": "Mandato legal imperativo supervisado por la Autoridad Nacional de Protección de Datos Personales (ANPD Perú).",
-            "data": articulo
+            "data": articulo,
         }
 
-    elif tipo_normalizado == "sancion":
-        try:
-            sid = int(ref_id)
-        except ValueError:
-            raise HTTPException(status_code=400, detail="ID de sanción debe ser numérico.")
-        for s in knowledge_bridge.engine.sanctions_dataset:
-            if s.get("id") == sid:
-                return {
-                    "tipo": "sancion",
-                    "id": sid,
-                    "titulo": s.get("resolucion", f"Precedente Sancionador #{sid}"),
-                    "nombre": s.get("resolucion", f"Precedente Sancionador #{sid}"),
-                    "texto_oficial": s.get("resumen") or s.get("conducta_infractora") or "",
-                    "descripcion": s.get("conducta_infractora") or "",
-                    "guia_implementacion": f"Multa firme ANPD: {s.get('multa_uit', 'N/A')} UIT impuesta a {s.get('entidad', 'entidad supervisada')}.",
-                    "data": s
-                }
-        raise HTTPException(status_code=404, detail=f"Sanción {ref_id} no encontrada.")
+    try:
+        sid = int(ref_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="ID de sanción debe ser numérico.") from exc
+
+    for s in knowledge_bridge.engine.sanctions_dataset:
+        if s.get("id") == sid:
+            return {
+                "tipo": "sancion",
+                "id": sid,
+                "titulo": s.get("resolucion", f"Precedente Sancionador #{sid}"),
+                "nombre": s.get("resolucion", f"Precedente Sancionador #{sid}"),
+                "texto_oficial": s.get("resumen") or s.get("conducta_infractora") or "",
+                "descripcion": s.get("conducta_infractora") or "",
+                "guia_implementacion": f"Multa firme ANPD: {s.get('multa_uit', 'N/A')} UIT impuesta a {s.get('entidad', 'entidad supervisada')}.",
+                "data": s,
+            }
+    raise HTTPException(status_code=404, detail=f"Sanción {ref_id} no encontrada.")

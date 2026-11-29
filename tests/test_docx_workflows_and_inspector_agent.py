@@ -5,10 +5,10 @@ import docx
 from fastapi.testclient import TestClient
 
 from backend.agents import doc_inspector_agent
-from backend.api.routers import files as files_router
-from backend.app import app
-from backend.infrastructure.llm_client import LLMResponse
-from backend.infrastructure.repository import repository
+from backend.api.main import app
+from backend.core.paths import get_writable_uploads_dir
+from backend.infrastructure.clients.llm_client import LLMResponse
+from backend.infrastructure.repositories import repository
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
@@ -223,7 +223,7 @@ def test_upload_audit_docx_and_ai_document_inspector_subagent(monkeypatch):
     finally:
         if promoted_inc_id is not None:
             _delete_incident_tree(promoted_inc_id)
-        for base_up in (Path(files_router._get_writable_uploads_dir()), PROJECT_ROOT / "media" / "uploads"):
+        for base_up in (get_writable_uploads_dir(), PROJECT_ROOT / "media" / "uploads"):
             p = base_up / uploaded_name
             if p.exists():
                 p.unlink()

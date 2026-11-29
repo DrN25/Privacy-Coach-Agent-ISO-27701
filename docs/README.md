@@ -1,29 +1,19 @@
-# Documentación del Trabajo de Investigación Formativa (TIF)
+# Documentación Técnica — Sistema PIMS & DSPM UNSA
 
-> Auditoría de Sistemas / TI — Universidad Nacional de San Agustín de Arequipa (UNSA)  
-> Sistema Autónomo de Auditoría de Privacidad y DSPM (ISO/IEC 27701:2025 y Ley 29733)
+Documentación estructurada siguiendo el estándar Diátaxis: explicación arquitectónica, decisiones de diseño, guías operativas y referencia técnica HADS.
 
-Este directorio contiene la investigación formal, diseño arquitectónico y fundamentación técnica del sistema.
+## Mapa de Contenidos
 
----
-
-## Índice de Documentos Técnicos
-
-| Documento | Descripción |
-|---|---|
-| [01. Análisis de Dominio Normativo](01_analisis_dominio_normativo.md) | Estudio de ISO/IEC 27701:2025 como norma de gestión independiente (*standalone*), sus 78 controles, principios de ISO/IEC 29100 y marco jurídico peruano (Ley N.° 29733 y D.S. 016-2024-JUS). |
-| [02. Análisis Crítico de la Propuesta Inicial](02_analisis_critico_propuesta_inicial.md) | Evaluación de la arquitectura inicial y diagnóstico de las fallas fatales del RAG vectorial tradicional frente a grafos deterministas. |
-| [03. Propuestas de Arquitectura](03_propuestas_arquitectura.md) | Comparación técnica entre alternativas de arquitectura y selección del modelo híbrido GraphRAG + DSPM Analyzer. |
-| [04. Diseño Detallado y Módulos](04_diseno_detallado_y_modulos.md) | Especificación de los componentes del sistema: Ingesta DDL, Clasificador de Columnas, Motor de Reglas DSPM y Privacy Coach Agent. |
-| [05. Plan de Implementación](05_plan_implementacion_tif.md) | Fases de desarrollo, cronograma de trabajo e hitos académicos del proyecto de investigación. |
-| [06. Estado del Arte](06_estado_del_arte_sistemas_similares.md) | Benchmarking con plataformas líderes de la industria (OneTrust, BigID, Securiti.ai, Microsoft Purview) y revisión sistemática de literatura (Oxford, IEEE, ACM). |
-| [07. Referencias y Corpus Documental](07_referencias_y_corpus_documental_rag.md) | Modelado del Grafo de Conocimiento Normativo (`networkx`), filtrado de 78 controles y compresión de contexto de +150,000 tokens a ~850 tokens. |
-| [08. Arquitectura Senior del Sistema Multi-Agente](08_arquitectura_senior_sistema_agentes.md) | Especificación formal de la máquina de estados, contratos de datos entre agentes, interfaces y protocolo de comunicación. |
-| [09. Flujo End-to-End: Del Esquema SQL a la Remediación](09_flujo_ejemplo_end_to_end_dspm_coach.md) | Trazabilidad completa con el caso de prueba real (Clínica SaludTotal), desde el análisis sintáctico AST hasta el parche SQL en producción. |
-
----
-
-## Visualizadores Interactivos
-
-- [Arquitectura del Sistema Multi-Agente](arquitectura_sistema_agentes.html): Diagrama interactivo de componentes, límites arquitectónicos y conexiones del sistema.
-- [Flujo End-to-End DSPM y Privacy Coach](flujo_end_to_end_dspm_coach.html): Diagrama interactivo de la secuencia de auditoría, trazabilidad AST y remediación SQL.
+| Categoría | Documento | Propósito |
+|---|---|---|
+| **Arquitectura y Motores** | [Visión de Arquitectura y Patrones](architecture/VISION_ARQUITECTURA.md) | Capas `src/backend/`, reglas de dependencia y patrones (`App Factory`, `Depends`, `Repository Mixins`) |
+| **Arquitectura y Motores** | [GraphRAG, LangGraph y Text-to-SQL](architecture/MOTOR_RAG_LANGGRAPH_Y_SQL.md) | Grafo normativo local, grafo de 8 nodos `AuditState`, guardrail AST `sqlglot` e Inspector IA |
+| **Diagramas Interactivos** | [Diagrama Modular del Backend](diagrams/arquitectura_backend_pims.html) | Diagrama interactivo `archify` de componentes, fronteras y dependencias ([JSON fuente](diagrams/arquitectura_backend_pims.architecture.json)) |
+| **Diagramas Interactivos** | [Diagrama Flujo Multi-Agente LangGraph](diagrams/flujo_multiagente_langgraph.html) | Workflow v2 `archify` de nodos, bucle de reflexión y canales ([JSON fuente](diagrams/flujo_multiagente_langgraph.workflow.json)) |
+| **Decisiones (ADRs)** | [Índice de ADRs](architecture/adr/README.md) | Justificación de GraphRAG local (0001), SQLite multi-esquema (0002), capas FastAPI (0003) y SQLGlot RO (0004) |
+| **Referencia (HADS)** | [Módulos del Backend](reference/MODULOS_BACKEND.md) | Inventario canónico archivo por archivo de `src/backend/` y `src/mcp_server.py` |
+| **Referencia (HADS)** | [Endpoints API HTTP](reference/API_ENDPOINTS.md) | Especificación de los endpoints REST `/api/*` por router |
+| **Referencia (HADS)** | [Esquema de Base de Datos](reference/ESQUEMA_BD.md) | Arquitectura multi-esquema SQLite (`unsa_pims.db`, `normativa`, `unsa_info`, `plataforma`) y migración PG |
+| **Guía Operativa** | [Operación, Pruebas y Despliegue](guides/OPERACION_Y_DESPLIEGUE.md) | Variables `.env`, ejecución local, Docker/VPS, MCP y checks CI |
+| **Interfaz y UI** | [Guía de Skills y Diseño UI](GUIA_SKILLS_Y_DISENO_UI.md) | Lineamientos visuales, tokens y prevención de AI slop aplicados al frontend |
+| **Activos Visuales** | [Galería UI (`docs/img/`)](img/main_screen.png) | Capturas de pantalla históricas y recursos visuales del repositorio ([brechas](img/brechas_section.png), [chat](img/agent_chat_section.png), [arquitectura PNG](img/diagrama_arquitectura_sistema.png), [flujo PNG](img/diagrama_flujo_agentes_langgraph.png)) |

@@ -5,9 +5,13 @@ Integra las directrices periciales adaptativas del Skill de incidentes y brechas
 """
 
 import os
-from typing import Dict, Any, List
+from typing import Any, Dict, List
+
 from .state import AuditState
-from ..infrastructure.llm_client import default_luna_client, LLMResponse
+from ..core.paths import PROJECT_ROOT
+from ..infrastructure.clients.llm_client import DEFAULT_MODEL, LLMResponse, default_luna_client
+
+MODEL = os.getenv("OPENROUTER_MODEL", DEFAULT_MODEL)
 
 
 ADAPTIVE_OUTPUT_RULES = """
@@ -50,9 +54,7 @@ REGLAS ESTRICTAS DE RESPUESTA (RIGOR TÉCNICO PERICIAL, DETERMINISMO Y CERO DUDA
 
 def obtener_system_prompt() -> str:
     """Carga dinámicamente las directrices periciales del Skill si existe en .agents/skills/."""
-    base_src = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    base_root = os.path.dirname(base_src)
-    skill_path = os.path.join(base_root, ".agents", "skills", "agente-incidentes-brechas", "SKILL.md")
+    skill_path = os.path.join(str(PROJECT_ROOT), ".agents", "skills", "agente-incidentes-brechas", "SKILL.md")
 
     contenido_base = SYSTEM_PROMPT
     if os.path.exists(skill_path):
@@ -160,3 +162,10 @@ def nodo_coach_agent(state: AuditState) -> Dict[str, Any]:
         "modo": resp.mode,
         "trazabilidad": trace
     }
+
+
+def dialogar_coach(historial_mensajes: list, contexto_brecha: dict) -> dict:
+    """Punto de entrada unificado para consultas conversacionales del Coach PIMS."""
+    from .graph import ejecutar_flujo_multiagente
+
+    return ejecutar_flujo_multiagente(historial_mensajes, contexto_brecha)

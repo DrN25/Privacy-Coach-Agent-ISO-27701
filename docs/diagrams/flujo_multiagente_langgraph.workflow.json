@@ -1,0 +1,81 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Flujo Multi-Agente LangGraph (AuditState)",
+    "quality_profile": "showcase",
+    "views": [
+      {
+        "id": "cadena-principal",
+        "label": "Cadena de deliberación",
+        "focus": ["supervisor", "sql_agent", "context_agent", "profiler_agent", "dspm_agent", "normative_agent", "coach_agent", "reflection"],
+        "note": "Secuencia de 8 nodos sobre AuditState desde la intención hasta la crítica final."
+      },
+      {
+        "id": "bucle-reflexion",
+        "label": "Bucle de auto-corrección",
+        "focus": ["coach_agent", "reflection", "final"],
+        "note": "Reflection exige rigor pericial y bloque transaccional hasta un máximo de 2 iteraciones."
+      },
+      {
+        "id": "fuentes-evidencia",
+        "label": "Evidencia verificada",
+        "focus": ["sql_agent", "profiler_agent", "dspm_agent", "normative_agent"],
+        "note": "Combina filas SQL en tiempo real, perfilado LPDP, reglas R-001..R-007 y GraphRAG."
+      }
+    ],
+    "output": "docs/diagrams/flujo_multiagente_langgraph.html"
+  },
+  "lanes": [
+    { "id": "ingreso", "label": "Orquestación y SQL" },
+    { "id": "evidencia", "label": "Correlación y Norma" },
+    { "id": "sintesis", "label": "Síntesis Pericial LLM" },
+    { "id": "calidad", "label": "Control Crítico y Salida", "variant": "exception" }
+  ],
+  "phases": [
+    { "id": "fase_ingesta", "label": "Intención + SQL RO", "fromCol": 0, "toCol": 1 },
+    { "id": "fase_evidencia", "label": "Contexto + DSPM + Grafo", "fromCol": 2, "toCol": 3, "variant": "emphasis" },
+    { "id": "fase_salida", "label": "Dictamen + Crítica", "fromCol": 4, "toCol": 5, "variant": "dashed" }
+  ],
+  "mainPath": ["supervisor", "sql_agent", "context_agent", "profiler_agent", "dspm_agent", "normative_agent", "coach_agent", "reflection", "final"],
+  "nodes": [
+    { "id": "supervisor", "lane": "ingreso", "col": 0, "type": "backend", "label": "Supervisor", "sublabel": "enruta intención", "tag": "6 rutas", "width": 134 },
+    { "id": "sql_agent", "lane": "ingreso", "col": 1, "type": "security", "label": "SQL Agent", "sublabel": "SQLGlot AST + RO", "tag": "máx 3 reintentos", "width": 134 },
+    { "id": "context_agent", "lane": "evidencia", "col": 1, "type": "database", "label": "Context Agent", "sublabel": "inventario BD", "width": 134 },
+    { "id": "profiler_agent", "lane": "evidencia", "col": 2, "type": "backend", "label": "Profiler Agent", "sublabel": "regex LPDP", "width": 134 },
+    { "id": "dspm_agent", "lane": "evidencia", "col": 3, "type": "backend", "label": "DSPM Agent", "sublabel": "R-001..R-007 / ISO", "width": 134 },
+    { "id": "normative_agent", "lane": "sintesis", "col": 3, "type": "database", "label": "Normative + A2A", "sublabel": "GraphRAG + UNSA", "width": 140 },
+    { "id": "coach_agent", "lane": "sintesis", "col": 4, "type": "cloud", "label": "Coach Agent", "sublabel": "OpenRouter + SKILL", "width": 138 },
+    { "id": "reflection", "lane": "calidad", "col": 4, "type": "security", "label": "Reflection", "sublabel": "evalúa rigor", "tag": "iteración <= 2", "width": 138 },
+    { "id": "final", "lane": "calidad", "col": 5, "type": "backend", "label": "Respuesta API", "sublabel": "dictamen + traza", "width": 134 }
+  ],
+  "edges": [
+    { "id": "sup-to-sql", "from": "supervisor", "to": "sql_agent", "label": "intención" },
+    { "id": "sql-to-ctx", "from": "sql_agent", "to": "context_agent", "label": "filas SQL" },
+    { "id": "ctx-to-prof", "from": "context_agent", "to": "profiler_agent", "label": "activos" },
+    { "id": "prof-to-dspm", "from": "profiler_agent", "to": "dspm_agent", "label": "PII" },
+    { "id": "dspm-to-norm", "from": "dspm_agent", "to": "normative_agent", "label": "control ISO", "variant": "emphasis" },
+    { "id": "norm-to-coach", "from": "normative_agent", "to": "coach_agent", "label": "expediente", "variant": "emphasis" },
+    { "id": "coach-to-refl", "from": "coach_agent", "to": "reflection", "label": "dictamen" },
+    { "id": "refl-to-retry", "from": "reflection", "to": "coach_agent", "label": "ajuste (<2 iter)", "variant": "security", "role": "error" },
+    { "id": "refl-to-end", "from": "reflection", "to": "final", "label": "aprobado", "variant": "emphasis" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Estado AuditState",
+      "items": [
+        "Transporta ui_context, sql_rows y traza paso a paso",
+        "Cada nodo aporta deltas incrementales al estado"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Control Reflection",
+      "items": [
+        "Exige mínimo 100 chars (25 en SQL) y BEGIN...COMMIT",
+        "Tope de 2 iteraciones evita ciclos infinitos"
+      ]
+    }
+  ]
+}

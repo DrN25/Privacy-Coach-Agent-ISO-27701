@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 
+from backend.api.main import app
 from backend.api.routers import files
-from backend.app import app
 
 
 def test_unsupported_upload_does_not_create_directories(tmp_path, monkeypatch):

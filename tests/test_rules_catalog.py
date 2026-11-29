@@ -6,7 +6,6 @@ from backend.core.rules_catalog import (
     listar_todas_las_reglas,
     VALOR_UIT_PEN,
 )
-from backend.router import resolver_enrutamiento, ROUTER_MAP
 
 
 def test_catalogo_contiene_siete_reglas_canonicas():
@@ -35,9 +34,11 @@ def test_fallback_regla_desconocida():
     assert regla["multa_estimada_uit"] == 3.0
 
 
-def test_compatibilidad_router_antiguo():
-    assert ROUTER_MAP == CATALOGO_REGLAS
-    res = resolver_enrutamiento("R-001")
+def test_resolucion_reglas_canonicas_directa():
+    todas = listar_todas_las_reglas()
+    assert len(todas) == 7
+    assert {r["codigo"] for r in todas} == set(CATALOGO_REGLAS.keys())
+    res = resolver_regla_con_fallback("R-001")
     assert res["codigo"] == "R-001"
     assert res["control_iso27701"] == "A.3.26"
     assert obtener_regla("R-002")["control_iso27701"] == "A.3.23"

@@ -225,11 +225,10 @@ window.MedidasCorrectivasView = function MedidasCorrectivasView({
             key={st}
             type="button"
             onClick={() => setStatusFilter(st)}
-            className={`h-8 px-3 rounded-md border font-medium transition-colors cursor-pointer ${
-              statusFilter === st
-                ? 'bg-[var(--unsa-primary)] text-white border-[var(--unsa-primary)]'
-                : 'bg-surface-card text-ink-secondary border-surface-control hover:text-ink-primary'
-            }`}
+            className={`h-8 px-3 rounded-md border font-medium transition-colors cursor-pointer ${statusFilter === st
+              ? 'bg-[var(--unsa-primary)] text-white border-[var(--unsa-primary)]'
+              : 'bg-surface-card text-ink-secondary border-surface-control hover:text-ink-primary'
+              }`}
           >
             {st === 'ALL' ? 'Todas' : (MC_STATUS_MAP[st]?.label || st)}
           </button>
@@ -671,11 +670,10 @@ window.InspectorView = function InspectorView({
         const matchingH = (updated?.hallazgos || []).filter((h) => h.origen_archivo === file.name).length;
         setActionBanner({
           title: `Archivo '${file.name}' procesado correctamente`,
-          detail: `Detectados ${matchingH} hallazgos directos en este documento. ${
-            autoAiAfterUpload
-              ? 'Ejecutando análisis profundo con IA...'
-              : 'Puedes ejecutar «Analizar con IA» para detectar brechas adicionales o promover un hallazgo a incidente.'
-          }`,
+          detail: `Detectados ${matchingH} hallazgos directos en este documento. ${autoAiAfterUpload
+            ? 'Ejecutando análisis profundo con IA...'
+            : 'Puedes ejecutar «Analizar con IA» para detectar brechas adicionales o promover un hallazgo a incidente.'
+            }`,
           showAiCta: !autoAiAfterUpload,
         });
         showToast(
@@ -1015,11 +1013,10 @@ window.ControlesIsoDocsView = function ControlesIsoDocsView({
             key={tb.id}
             type="button"
             onClick={() => setSubTab(tb.id)}
-            className={`py-2.5 whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
-              subTab === tb.id
-                ? 'border-[var(--unsa-primary)] text-ink-primary font-semibold'
-                : 'border-transparent text-ink-muted hover:text-ink-primary'
-            }`}
+            className={`py-2.5 whitespace-nowrap border-b-2 transition-colors cursor-pointer ${subTab === tb.id
+              ? 'border-[var(--unsa-primary)] text-ink-primary font-semibold'
+              : 'border-transparent text-ink-muted hover:text-ink-primary'
+              }`}
           >
             {tb.label}
           </button>
@@ -1047,11 +1044,10 @@ window.ControlesIsoDocsView = function ControlesIsoDocsView({
                   key={tb}
                   type="button"
                   onClick={() => setTableFilter(tb)}
-                  className={`h-8 px-3 rounded-md border font-medium transition-colors cursor-pointer ${
-                    tableFilter === tb
-                      ? 'bg-[var(--unsa-primary)] text-white border-[var(--unsa-primary)]'
-                      : 'bg-surface-card text-ink-secondary border-surface-control hover:text-ink-primary'
-                  }`}
+                  className={`h-8 px-3 rounded-md border font-medium transition-colors cursor-pointer ${tableFilter === tb
+                    ? 'bg-[var(--unsa-primary)] text-white border-[var(--unsa-primary)]'
+                    : 'bg-surface-card text-ink-secondary border-surface-control hover:text-ink-primary'
+                    }`}
                 >
                   {tb === 'ALL' ? 'Todos (78)' : tb}
                 </button>
@@ -1180,9 +1176,9 @@ window.DirectoriosActivosView = function DirectoriosActivosView({
 
   const loadAux = async () => {
     const [rRes, cRes, dRes] = await Promise.all([
-      fetch('/api/recipients?include_inactive=true'),
-      fetch('/api/config'),
-      fetch('/api/db/info'),
+      fetch('/api/recipients?include_inactive=true', { cache: 'no-store' }),
+      fetch('/api/config', { cache: 'no-store' }),
+      fetch('/api/db/info', { cache: 'no-store' }),
     ]);
     if (rRes.ok) setRecipients((await rRes.json()).recipients || []);
     if (cRes.ok) setCfg((await cRes.json()).config || null);
@@ -1241,8 +1237,9 @@ window.DirectoriosActivosView = function DirectoriosActivosView({
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
         setDbInfo(data.info || null);
+        await loadAux();
         showToast(data.mensaje || 'Operación completada.', 'success');
-        onConfigUpdated && onConfigUpdated();
+        onConfigUpdated && (await onConfigUpdated());
       } else {
         showToast(data.detail || 'No se pudo completar la operación.', 'error');
       }
@@ -1274,11 +1271,10 @@ window.DirectoriosActivosView = function DirectoriosActivosView({
             key={t.id}
             type="button"
             onClick={() => setSubTab(t.id)}
-            className={`py-2.5 whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
-              subTab === t.id
-                ? 'border-[var(--unsa-primary)] text-ink-primary font-semibold'
-                : 'border-transparent text-ink-muted hover:text-ink-primary'
-            }`}
+            className={`py-2.5 whitespace-nowrap border-b-2 transition-colors cursor-pointer ${subTab === t.id
+              ? 'border-[var(--unsa-primary)] text-ink-primary font-semibold'
+              : 'border-transparent text-ink-muted hover:text-ink-primary'
+              }`}
           >
             {t.label}
           </button>
@@ -1367,9 +1363,8 @@ window.DirectoriosActivosView = function DirectoriosActivosView({
                 <button
                   type="button"
                   onClick={() => handleToggleRecipient(r)}
-                  className={`h-7 px-2.5 rounded-md border text-[11px] font-medium cursor-pointer ${
-                    r.is_active ? 'bg-emerald-50 text-emerald-900 border-emerald-200' : 'bg-surface-ground text-ink-muted border-surface-border'
-                  }`}
+                  className={`h-7 px-2.5 rounded-md border text-[11px] font-medium cursor-pointer ${r.is_active ? 'bg-emerald-50 text-emerald-900 border-emerald-200' : 'bg-surface-ground text-ink-muted border-surface-border'
+                    }`}
                 >
                   {r.is_active ? 'Activo' : 'Inactivo'}
                 </button>

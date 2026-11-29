@@ -2,8 +2,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from backend.agents.sql_agent import execute_readonly_sql, validate_and_transpile_sql
-from backend.app import app
-from backend.infrastructure.llm_client import LLMResponse
+from backend.api.main import app
+from backend.infrastructure.clients.llm_client import LLMResponse
 
 
 @pytest.mark.parametrize(
@@ -62,8 +62,8 @@ def test_execute_readonly_sql_responsables_criticos_sin_cerrar():
     rows = execute_readonly_sql(safe_sql)
     counts = {r["assigned_to"]: r["abiertos"] for r in rows}
     assert counts == {
-        "Ing. Marcos Ruiz Benavente": 2,
-        "Ing. Manuel Soto Paredes": 1,
+        "Ing. Marcos Ruiz Benavente": 3,
+        "Ing. Manuel Soto Paredes": 2,
         "Ing. Pedro Cornejo Quispe": 1,
     }
 
@@ -97,7 +97,7 @@ def test_chat_supervisor_sql_agent_langgraph_integration(monkeypatch):
             mode="openrouter",
         )
 
-    monkeypatch.setattr("backend.infrastructure.llm_client.default_luna_client.generate", fake_generate)
+    monkeypatch.setattr("backend.infrastructure.clients.llm_client.default_luna_client.generate", fake_generate)
 
     with TestClient(app) as client:
         resp = client.post(

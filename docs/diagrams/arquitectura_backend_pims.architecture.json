@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Arquitectura Modular del Backend PIMS (UNSA)",
+    "output": "docs/diagrams/arquitectura_backend_pims.html",
+    "quality_profile": "showcase",
+    "views": [
+      {
+        "id": "camino-principal",
+        "label": "Camino principal HTTP",
+        "focus": ["spa", "api", "services", "repos", "sqlite"],
+        "note": "Flujo síncrono desde el frontend SPA hasta la persistencia SQLite."
+      },
+      {
+        "id": "orquestacion-ia",
+        "label": "Orquestación IA y SQL",
+        "focus": ["api", "langgraph", "sqlglot", "graphrag", "llm", "unsa_a2a"],
+        "note": "Deliberación multi-agente sobre grafo normativo local y SQL de solo lectura."
+      },
+      {
+        "id": "gobierno-ingesta",
+        "label": "Seguridad e ingesta documental",
+        "focus": ["security", "api", "services", "inspector"],
+        "note": "Autenticación Basic HTTP, perfilado LPDP, OCR PyMuPDF y extracción DOCX."
+      }
+    ]
+  },
+  "components": [
+    { "id": "unsa_a2a", "type": "external", "label": "Agente UNSA A2A", "sublabel": "unsa_a2a_client.py", "pos": [30, 45], "size": [155, 64] },
+    { "id": "graphrag", "type": "database", "label": "GraphRAG Local", "sublabel": "78 ISO + 588 ANPD", "pos": [300, 45], "size": [160, 64] },
+    { "id": "llm", "type": "external", "label": "OpenRouter LLM", "sublabel": "llm_client.py", "pos": [30, 225], "size": [155, 64] },
+    { "id": "langgraph", "type": "messagebus", "label": "LangGraph StateGraph", "sublabel": "backend/agents/ (8 nodos)", "pos": [300, 225], "size": [160, 64] },
+    { "id": "sqlglot", "type": "security", "label": "SQLGlot Guardrail", "sublabel": "AST Multi-Esquema (4 DBs)", "tag": "Solo SELECT", "pos": [590, 225], "size": [165, 64] },
+    { "id": "spa", "type": "frontend", "label": "Frontend SPA", "sublabel": "src/frontend/ (React 18)", "pos": [30, 420], "size": [155, 64] },
+    { "id": "api", "type": "backend", "label": "FastAPI Routers", "sublabel": "backend/api/ (7 routers)", "tag": "App Factory", "pos": [300, 420], "size": [160, 64] },
+    { "id": "services", "type": "backend", "label": "Application Services", "sublabel": "backend/services/", "pos": [590, 420], "size": [165, 64] },
+    { "id": "repos", "type": "backend", "label": "AuditRepository", "sublabel": "infrastructure/repositories/", "pos": [870, 420], "size": [165, 64] },
+    { "id": "sqlite", "type": "database", "label": "SQLite Multi-Esquema", "sublabel": "unsa_pims.db + 3 ATTACH", "pos": [1150, 420], "size": [160, 64] },
+    { "id": "security", "type": "security", "label": "Security & DI", "sublabel": "core/security.py + depends", "tag": "Basic Auth", "pos": [300, 600], "size": [160, 64] },
+    { "id": "inspector", "type": "backend", "label": "Ingesta OCR & AST", "sublabel": "PyMuPDF + sqlglot DDL", "pos": [590, 600], "size": [165, 64] }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "Backend Modular PIMS (src/backend/)", "wraps": ["graphrag", "langgraph", "sqlglot", "api", "services", "repos", "security", "inspector"] },
+    { "kind": "security-group", "label": "Frontera API y Seguridad", "wraps": ["security", "api"] }
+  ],
+  "connections": [
+    { "id": "spa-to-api", "from": "spa", "to": "api", "label": "REST JSON", "variant": "emphasis" },
+    { "id": "sec-to-api", "from": "security", "to": "api", "label": "Basic Auth", "variant": "security", "fromSide": "top", "toSide": "bottom", "labelAt": [380, 540] },
+    { "id": "api-to-services", "from": "api", "to": "services", "label": "casos de uso" },
+    { "id": "services-to-repos", "from": "services", "to": "repos", "label": "repositorios" },
+    { "id": "repos-to-sqlite", "from": "repos", "to": "sqlite", "label": "SQL seguro", "variant": "emphasis" },
+    { "id": "services-to-inspector", "from": "services", "to": "inspector", "label": "OCR y DDL", "variant": "dashed", "fromSide": "bottom", "toSide": "top", "labelAt": [673, 540] },
+    { "id": "api-to-langgraph", "from": "api", "to": "langgraph", "label": "POST /api/chat", "variant": "emphasis", "fromSide": "top", "toSide": "bottom", "labelAt": [436, 342] },
+    { "id": "langgraph-to-llm", "from": "langgraph", "to": "llm", "label": "HTTPS LLM", "variant": "dashed", "labelAt": [242, 276] },
+    { "id": "langgraph-to-a2a", "from": "langgraph", "to": "unsa_a2a", "label": "A2A UNSA", "variant": "dashed", "labelAt": [210, 155] },
+    { "id": "langgraph-to-graphrag", "from": "langgraph", "to": "graphrag", "label": "subgrafo O(1)", "labelAt": [432, 160] },
+    { "id": "langgraph-to-sqlglot", "from": "langgraph", "to": "sqlglot", "label": "Text-to-SQL", "variant": "security", "fromSide": "right", "toSide": "left" },
+    { "id": "sqlglot-to-sqlite", "from": "sqlglot", "to": "sqlite", "label": "SELECT ro", "variant": "security", "fromSide": "right", "toSide": "top", "via": [[1230, 257]] }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Separación de Capas",
+      "items": [
+        "7 routers HTTP delegados a services/ y repositories/ sin SQL embebido",
+        "Paths y seguridad centralizados en backend/core/"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Conocimiento y Datos",
+      "items": [
+        "GraphRAG determinista local (78 controles ISO, 11 principios, 588 casos ANPD)",
+        "SQLite multi-esquema: unsa_pims.db + 3 ATTACH (73 tablas PG)"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Guardrails Activos",
+      "items": [
+        "SQLGlot valida AST solo lectura en los 4 esquemas permitidos",
+        "HTTP Basic Auth obligatorio en producción salvo /api/status"
+      ]
+    }
+  ]
+}
