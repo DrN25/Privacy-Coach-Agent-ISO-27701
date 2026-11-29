@@ -14,8 +14,8 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import docx
 
-from ..infrastructure.llm_client import default_luna_client
-from ..knowledge_bridge import knowledge_bridge
+from ..infrastructure.clients.llm_client import default_luna_client
+from ..infrastructure.knowledge import knowledge_bridge
 
 logger = logging.getLogger(__name__)
 

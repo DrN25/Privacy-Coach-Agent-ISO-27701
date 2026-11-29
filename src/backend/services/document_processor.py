@@ -14,8 +14,8 @@ import sqlglot
 from sqlglot import exp
 
 from ..core.config import settings
-from ..profiler import perfilar_columna
-from ..infrastructure.repository import repository
+from ..domain.lpdp_profiler import perfilar_columna
+from ..infrastructure.repositories import repository
 
 logger = logging.getLogger("pims.document_processor")
 

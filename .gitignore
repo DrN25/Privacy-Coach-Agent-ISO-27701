@@ -42,8 +42,11 @@ Thumbs.db
 # Bases de datos temporales / locks locales
 *.sqlite3-journal
 *.db-journal
+*.db-wal
+*.db-shm
 *.bak
 *.checkpoint.bak
+src/data/*.db
 src/data/evidencias_uploads/
 src/data/uploads/
 media/uploads/
@@ -85,3 +88,19 @@ docs/INVESTIGACION_ESTADO_DEL_ARTE_Y_ALCANCE_SISTEMA.md
 .agents/skills/design-taste-frontend/
 .agents/skills/frontend-design/
 .agents/skills/impeccable/
+.agents/skills/architecture-decision-records/
+.agents/skills/architecture-patterns/
+.agents/skills/diataxis-docs/
+.agents/skills/docs-governance/
+.agents/skills/fastapi/
+.agents/skills/fastapi-patterns/
+.agents/skills/hads/
+.agents/skills/python-anti-patterns/
+.agents/skills/python-patterns/
+.agents/skills/python-project-structure/
+.agents/skills/sql-optimization-patterns/
+.agents/skills/sql-code-review/
+.agents/skills/deprecation-and-migration/
+.agents/skills/sqlite-ops/
+.agents/skills/sqlite-database-expert/
+.agents/skills/database-design-expert/

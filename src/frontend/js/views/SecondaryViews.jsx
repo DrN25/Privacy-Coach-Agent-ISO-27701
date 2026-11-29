@@ -1,10 +1,18 @@
 // ==============================================================================
-// Módulos Secundarios PIMS UNSA:
-// 2. Medidas Correctivas (Cl. 10.2 / D34 / D35)
-// 3. Inspector SQL / PDF (DSPM -> Promover a BD)
-// 4. Controles ISO/IEC 27701:2025 (78 Controles + Corpus Documental UNSA)
-// 5. Responsables, Activos, Destinatarios y Configuración Institucional
+// Módulos Secundarios:
+// 2. Medidas Correctivas y Reportes
+// 3. Análisis Documental y Esquemas
+// 4. Normativa, Documentos y Plantillas
+// 5. Organización, Activos y Configuración
 // ==============================================================================
+
+const TEMPLATE_DISPLAY_TITLES = {
+  expediente_incidente: 'Ficha de reporte de incidente o brecha',
+  d34_medida_correctiva: 'Formato de medida correctiva',
+  d35_minutas_direccion: 'Acta de revisión por la dirección',
+  procedimiento_mc: 'Procedimiento de medidas correctivas',
+  informe_auditoria_nc: 'Informe de auditoría interna y no conformidades',
+};
 
 window.MedidasCorrectivasView = function MedidasCorrectivasView({
   onOpenIncident,
@@ -41,7 +49,7 @@ window.MedidasCorrectivasView = function MedidasCorrectivasView({
       const data = await res.json();
       setD35Modal({ open: true, markdown: data.markdown || '' });
     } else {
-      showToast('No se pudo generar el informe D35.', 'error');
+      showToast('No se pudo generar el acta de revisión.', 'error');
     }
   };
 
@@ -78,18 +86,28 @@ window.MedidasCorrectivasView = function MedidasCorrectivasView({
         setMcModal({
           open: true,
           saving: false,
+          sourceMeta: {
+            filename: file.name,
+            matchedCode: data.matched_incident ? data.matched_incident.incident_code : null,
+          },
           data: {
             ...data.draft,
             id: null,
             incident_id: data.matched_incident ? String(data.matched_incident.id) : '',
           },
         });
-        showToast(data.mensaje || 'Formulario D34 importado. Revise y guarde.', 'success');
+        showToast(
+          'Formato Word interpretado',
+          'success',
+          data.matched_incident
+            ? `Se vinculó con ${data.matched_incident.incident_code}. Revisa y guarda la medida.`
+            : 'Se preparó como medida independiente. Revisa y guarda.'
+        );
       } else {
-        showToast(data.detail || 'No se pudo importar el D34.', 'error');
+        showToast(data.detail || 'No se pudo interpretar el archivo Word.', 'error');
       }
     } catch {
-      showToast('Error de red al importar D34.', 'error');
+      showToast('Error de red al importar el formato.', 'error');
     } finally {
       e.target.value = '';
     }
@@ -115,79 +133,102 @@ window.MedidasCorrectivasView = function MedidasCorrectivasView({
         await loadMc();
         onRefreshAll && onRefreshAll();
       } else {
-        showToast(resData.detail || 'Error al guardar Medida Correctiva.', 'error');
+        showToast(resData.detail || 'Error al guardar la medida correctiva.', 'error');
       }
     } finally {
       setMcModal((p) => (p.open ? { ...p, saving: false } : p));
     }
   };
 
+  const sourceLabel = (src) => {
+    const map = {
+      AUDITORIA_INTERNA: 'Auditoría interna',
+      REVISION_DIRECCION: 'Revisión directiva',
+      IMPORTACION_D34: 'Formato importado',
+      MANUAL: 'Registro directo',
+      INCIDENTE: 'Incidente vinculado',
+    };
+    return map[src] || 'Registro independiente';
+  };
+
   return (
-    <div className="p-4 sm:p-5 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-5">
+      {/* Cabecera */}
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-serif text-lg font-bold text-ink-primary">
-            Medidas Correctivas (Cláusula 10.2 / Formulario D34)
+          <h1 className="text-[22px] font-semibold tracking-[-0.015em] text-ink-primary leading-tight">
+            Medidas correctivas y reportes
           </h1>
-          <p className="text-xs text-ink-secondary">
-            Gestión de medidas correctivas (vinculadas o independientes Cl. 10.2), Minutas D35 (Cl. 9.3), Procedimiento MC e Informe de No Conformidades.
+          <p className="text-xs text-ink-muted mt-1">
+            Seguimiento de acciones correctivas, actas de revisión directiva e informes consolidados
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <input ref={importD34Ref} type="file" className="hidden" accept=".docx" onChange={handleImportD34} />
-          <button
-            type="button"
-            onClick={openNewMcModal}
-            className="px-3.5 py-2 rounded bg-[var(--unsa-primary)] hover:bg-[var(--unsa-hover)] text-white text-xs font-semibold cursor-pointer"
-          >
-            + Nueva Medida 10.2
+          <button type="button" onClick={() => importD34Ref.current?.click()} className="btn-secondary">
+            <window.Icon name="FileUp" size={15} />
+            <span>Importar formato (.docx)</span>
           </button>
-          <button
-            type="button"
-            onClick={() => importD34Ref.current?.click()}
-            className="px-3 py-2 rounded border border-surface-border bg-surface-card hover:bg-surface-elevated text-ink-primary text-xs font-semibold cursor-pointer"
-          >
-            Importar D34 (.docx)
+          <button type="button" onClick={openNewMcModal} className="btn-primary">
+            <window.Icon name="Plus" size={15} />
+            <span>Nueva medida correctiva</span>
           </button>
-          <button
-            type="button"
-            onClick={handleOpenD35}
-            className="px-3 py-2 rounded border border-surface-border bg-surface-card hover:bg-surface-elevated text-ink-primary text-xs font-semibold cursor-pointer"
-          >
-            Vista Previa D35
-          </button>
-          <a
-            href="/api/reports/management-review-d35?format=docx"
-            className="px-3 py-2 rounded bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold"
-          >
-            Minutas D35 (.docx)
+        </div>
+      </div>
+
+      {/* Documentos ejecutivos generables */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div className="p-3.5 rounded-lg border border-surface-border bg-surface-ground flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-[13px] font-semibold text-ink-primary">Acta de revisión directiva</div>
+            <div className="text-xs text-ink-muted">Resumen ejecutivo e indicadores anuales</div>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button type="button" onClick={handleOpenD35} className="btn-secondary btn-sm" title="Vista previa en pantalla">
+              <window.Icon name="Eye" size={14} />
+              <span>Ver</span>
+            </button>
+            <a href="/api/reports/management-review-d35?format=docx" className="btn-secondary btn-sm">
+              <window.Icon name="Download" size={14} />
+              <span>.docx</span>
+            </a>
+          </div>
+        </div>
+
+        <div className="p-3.5 rounded-lg border border-surface-border bg-surface-ground flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-[13px] font-semibold text-ink-primary">Procedimiento correctivo</div>
+            <div className="text-xs text-ink-muted">Flujo institucional con métricas vivas</div>
+          </div>
+          <a href="/api/reports/corrective-procedure-docx" className="btn-secondary btn-sm shrink-0">
+            <window.Icon name="Download" size={14} />
+            <span>.docx</span>
           </a>
-          <a
-            href="/api/reports/corrective-procedure-docx"
-            className="px-3 py-2 rounded border border-surface-border bg-surface-card hover:bg-surface-elevated text-ink-primary text-xs font-medium"
-          >
-            Procedimiento MC (.docx)
-          </a>
-          <a
-            href="/api/reports/audit-nonconformities-docx"
-            className="px-3 py-2 rounded border border-surface-border bg-surface-card hover:bg-surface-elevated text-ink-primary text-xs font-medium"
-          >
-            Informe NC (.docx)
+        </div>
+
+        <div className="p-3.5 rounded-lg border border-surface-border bg-surface-ground flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-[13px] font-semibold text-ink-primary">Informe de no conformidades</div>
+            <div className="text-xs text-ink-muted">Hallazgos con referencias correctivas</div>
+          </div>
+          <a href="/api/reports/audit-nonconformities-docx" className="btn-secondary btn-sm shrink-0">
+            <window.Icon name="Download" size={14} />
+            <span>.docx</span>
           </a>
         </div>
       </div>
 
-      {/* Filtros de estado MC */}
-      <div className="flex flex-wrap gap-1.5 text-xs font-mono">
+      {/* Filtros por estado */}
+      <div className="flex flex-wrap items-center gap-1.5 text-xs">
         {['ALL', 'ABIERTA', 'EN_PROGRESO', 'IMPLEMENTADA', 'VERIFICADA'].map((st) => (
           <button
             key={st}
+            type="button"
             onClick={() => setStatusFilter(st)}
-            className={`px-3 py-1.5 rounded border cursor-pointer ${
-              statusFilter === st
-                ? 'bg-[var(--unsa-primary)] text-white border-[var(--unsa-primary)] font-bold'
-                : 'bg-surface-card text-ink-secondary border-surface-border hover:text-ink-primary'
-            }`}
+            className={`h-8 px-3 rounded-md border font-medium transition-colors cursor-pointer ${statusFilter === st
+              ? 'bg-[var(--unsa-primary)] text-white border-[var(--unsa-primary)]'
+              : 'bg-surface-card text-ink-secondary border-surface-control hover:text-ink-primary'
+              }`}
           >
             {st === 'ALL' ? 'Todas' : (MC_STATUS_MAP[st]?.label || st)}
           </button>
@@ -195,133 +236,174 @@ window.MedidasCorrectivasView = function MedidasCorrectivasView({
       </div>
 
       {/* Tabla consolidada */}
-      <div className="bg-surface-card border border-surface-border rounded overflow-x-auto">
+      <div className="bg-surface-card border border-surface-border rounded-lg overflow-x-auto">
         <table className="w-full text-left text-xs">
-          <thead className="bg-surface-sidebar border-b border-surface-border font-mono text-[11px] text-ink-muted">
+          <thead className="border-b border-surface-border text-xs text-ink-muted">
             <tr>
-              <th className="p-3">Código MC</th>
-              <th className="p-3">Origen / Control ISO</th>
-              <th className="p-3">Acción a Implementar</th>
-              <th className="p-3">Responsable</th>
-              <th className="p-3">Fecha Límite</th>
-              <th className="p-3">Estado</th>
-              <th className="p-3 text-right">Acciones</th>
+              <th className="py-3 px-3.5 font-medium">Código</th>
+              <th className="py-3 px-3.5 font-medium">Origen y control</th>
+              <th className="py-3 px-3.5 font-medium">Acción a implementar</th>
+              <th className="py-3 px-3.5 font-medium">Responsable</th>
+              <th className="py-3 px-3.5 font-medium text-right">Fecha límite</th>
+              <th className="py-3 px-3.5 font-medium">Estado</th>
+              <th className="py-3 px-3.5 font-medium text-right">Acciones</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-surface-border">
-            {items.map((mc) => {
-              const st = MC_STATUS_MAP[mc.status] || MC_STATUS_MAP.ABIERTA;
-              return (
-                <tr key={mc.id} className="hover:bg-surface-ground">
-                  <td className="p-3 font-mono font-bold text-ink-primary whitespace-nowrap">{mc.mc_code}</td>
-                  <td className="p-3">
-                    <div className="font-mono text-[11px] font-semibold text-ink-primary flex flex-wrap items-center gap-1.5">
-                      {mc.incident_code ? (
-                        <span>{mc.incident_code}</span>
-                      ) : (
-                        <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-300 text-[10px]">
-                          Independiente ({mc.source_type || 'Cl. 10.2'})
-                        </span>
-                      )}
-                      <span className="text-ink-muted">({mc.iso27701_control_id || 'A.3.12'})</span>
-                    </div>
-                    <div className="text-ink-secondary line-clamp-1 max-w-xs">{mc.incident_title || mc.nonconformity_desc}</div>
-                  </td>
-                  <td className="p-3 text-ink-secondary max-w-sm">
-                    <div className="line-clamp-2">{mc.action_to_implement || 'Por definir'}</div>
-                  </td>
-                  <td className="p-3 text-ink-primary whitespace-nowrap">{mc.responsible_name || 'N/A'}</td>
-                  <td className="p-3 font-mono whitespace-nowrap">{mc.due_date || '—'}</td>
-                  <td className="p-3">
-                    <span className={`px-2 py-0.5 rounded border text-[10px] font-mono font-bold ${st.cls}`}>{st.label}</span>
-                  </td>
-                  <td className="p-3 text-right whitespace-nowrap space-x-1.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (mc.incident_id) {
-                          onOpenIncident(mc.incident_id, 'mc102');
-                        } else {
-                          setMcModal({ open: true, saving: false, data: { ...mc, incident_id: '' } });
-                        }
-                      }}
-                      className="px-2.5 py-1 rounded border border-surface-border bg-surface-card hover:bg-surface-elevated font-mono text-[11px] cursor-pointer"
-                    >
-                      Editar
-                    </button>
-                    <a
-                      href={`/api/corrective-actions/${mc.id}/export-docx`}
-                      className="px-2.5 py-1 rounded bg-emerald-700 hover:bg-emerald-800 text-white font-mono text-[11px]"
-                    >
-                      .docx
-                    </a>
-                  </td>
-                </tr>
-              );
-            })}
+            {items.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="p-6 text-center text-ink-muted">
+                  No hay medidas correctivas registradas en este estado.
+                </td>
+              </tr>
+            ) : (
+              items.map((mc) => {
+                const st = MC_STATUS_MAP[mc.status] || MC_STATUS_MAP.ABIERTA;
+                return (
+                  <tr key={mc.id} className="hover:bg-surface-ground transition-colors">
+                    <td className="py-3 px-3.5 font-mono font-medium text-ink-primary whitespace-nowrap">
+                      {mc.mc_code}
+                    </td>
+                    <td className="py-3 px-3.5">
+                      <div className="text-xs font-medium text-ink-primary flex flex-wrap items-center gap-1.5">
+                        {mc.incident_code ? (
+                          <span className="font-mono">{mc.incident_code}</span>
+                        ) : (
+                          <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200 text-[11px] font-medium">
+                            {sourceLabel(mc.source_type)}
+                          </span>
+                        )}
+                        <span className="font-mono text-ink-muted">({mc.iso27701_control_id || 'A.3.12'})</span>
+                      </div>
+                      <div className="text-ink-secondary line-clamp-1 max-w-xs mt-0.5">
+                        {mc.incident_title || mc.nonconformity_desc}
+                      </div>
+                    </td>
+                    <td className="py-3 px-3.5 text-ink-secondary max-w-sm">
+                      <div className="line-clamp-2">{mc.action_to_implement || 'Por definir'}</div>
+                    </td>
+                    <td className="py-3 px-3.5 text-ink-primary whitespace-nowrap">{mc.responsible_name || 'Sin asignar'}</td>
+                    <td className="py-3 px-3.5 text-right font-mono tabular-nums whitespace-nowrap text-ink-secondary">
+                      {mc.due_date || '-'}
+                    </td>
+                    <td className="py-3 px-3.5">
+                      <span className={`px-2 py-0.5 rounded border text-[11px] font-medium ${st.cls}`}>
+                        {st.label}
+                      </span>
+                    </td>
+                    <td className="py-3 px-3.5 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (mc.incident_id) {
+                              onOpenIncident(mc.incident_id, 'mc102');
+                            } else {
+                              setMcModal({ open: true, saving: false, data: { ...mc, incident_id: '' } });
+                            }
+                          }}
+                          className="btn-secondary btn-sm"
+                        >
+                          <window.Icon name="Pencil" size={13} />
+                          <span>Editar</span>
+                        </button>
+                        <a href={`/api/corrective-actions/${mc.id}/export-docx`} className="btn-secondary btn-sm">
+                          <window.Icon name="Download" size={13} />
+                          <span>.docx</span>
+                        </a>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
           </tbody>
         </table>
       </div>
 
-      {/* Modal Creación / Edición MC Independiente o Importada D34 */}
+      {/* Modal Creación / Edición MC */}
       {mcModal.open && mcModal.data && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-xs" style={{ backgroundColor: 'var(--modal-overlay)' }}>
-          <form onSubmit={handleSaveMcModal} className="bg-surface-card border border-surface-border rounded max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden text-xs">
-            <div className="p-4 border-b border-surface-border bg-surface-sidebar flex items-center justify-between">
-              <div className="font-serif font-bold text-sm text-ink-primary">
-                {mcModal.data.id ? `Editar Medida Correctiva ${mcModal.data.mc_code}` : 'Registrar Medida Correctiva Cláusula 10.2 (D34)'}
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ backgroundColor: 'var(--modal-overlay)' }}>
+          <form
+            onSubmit={handleSaveMcModal}
+            className="bg-surface-card border border-surface-border rounded-xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-xl overflow-hidden text-xs anim-modal"
+          >
+            <div className="px-5 py-3.5 border-b border-surface-border bg-surface-sidebar flex items-center justify-between gap-2">
+              <div className="font-semibold text-sm text-ink-primary">
+                {mcModal.data.id ? `Editar medida ${mcModal.data.mc_code}` : 'Nueva medida correctiva'}
               </div>
-              <button type="button" onClick={() => setMcModal({ open: false, saving: false, data: null })} className="text-ink-muted hover:text-ink-primary">✕</button>
+              <button
+                type="button"
+                aria-label="Cerrar ventana"
+                onClick={() => setMcModal({ open: false, saving: false, data: null })}
+                className="p-1.5 rounded-md text-ink-muted hover:text-ink-primary hover:bg-surface-elevated cursor-pointer"
+              >
+                <window.Icon name="X" size={16} />
+              </button>
             </div>
-            <div className="p-5 flex-1 overflow-y-auto space-y-3">
+            <div className="p-5 flex-1 overflow-y-auto space-y-3.5">
+              {mcModal.sourceMeta && (
+                <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-950 text-xs space-y-0.5">
+                  <div className="font-semibold flex items-center gap-1.5 text-emerald-900">
+                    <window.Icon name="FileCheck2" size={14} className="text-emerald-700" />
+                    <span>Importado desde «{mcModal.sourceMeta.filename}»</span>
+                  </div>
+                  <div className="text-emerald-800">
+                    {mcModal.sourceMeta.matchedCode
+                      ? `Coincidencia detectada con el expediente ${mcModal.sourceMeta.matchedCode}. Revisa los campos cargados y pulsa «Guardar medida».`
+                      : 'Cargado como medida independiente (sin incidente asociado). Revisa los campos y pulsa «Guardar medida».'}
+                  </div>
+                </div>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold mb-1">Vincular a Incidente (opcional)</label>
+                  <label className="block font-medium text-ink-primary mb-1">Incidente asociado (opcional)</label>
                   <select
                     value={mcModal.data.incident_id || ''}
                     onChange={(e) => setMcModal((p) => ({ ...p, data: { ...p.data, incident_id: e.target.value } }))}
-                    className="w-full px-2.5 py-1.5 rounded border border-surface-border bg-surface-ground"
+                    className="w-full h-9 px-2.5 rounded-md border border-surface-control bg-surface-card text-xs"
                   >
-                    <option value="">-- Sin incidente previo (Medida independiente Cl. 10.2) --</option>
+                    <option value="">Sin incidente previo (auditoría u otra fuente)</option>
                     {(incidents || []).map((inc) => (
-                      <option key={inc.id} value={inc.id}>{inc.incident_code} — {inc.title.slice(0, 50)}</option>
+                      <option key={inc.id} value={inc.id}>{inc.incident_code}: {inc.title.slice(0, 48)}</option>
                     ))}
                   </select>
                 </div>
                 <div>
-                  <label className="block font-semibold mb-1">Origen de No Conformidad</label>
+                  <label className="block font-medium text-ink-primary mb-1">Origen de la no conformidad</label>
                   <select
                     value={mcModal.data.source_type || 'AUDITORIA_INTERNA'}
                     onChange={(e) => setMcModal((p) => ({ ...p, data: { ...p.data, source_type: e.target.value } }))}
-                    className="w-full px-2.5 py-1.5 rounded border border-surface-border bg-surface-ground"
+                    className="w-full h-9 px-2.5 rounded-md border border-surface-control bg-surface-card text-xs"
                   >
-                    <option value="AUDITORIA_INTERNA">Auditoría Interna (Cl. 9.2)</option>
-                    <option value="REVISION_DIRECCION">Revisión por Dirección (Cl. 9.3)</option>
-                    <option value="IMPORTACION_D34">Importación D34 (.docx)</option>
-                    <option value="MANUAL">Registro Manual Directo</option>
-                    <option value="INCIDENTE">Incidente A.3.12</option>
+                    <option value="AUDITORIA_INTERNA">Auditoría interna</option>
+                    <option value="REVISION_DIRECCION">Revisión por la dirección</option>
+                    <option value="IMPORTACION_D34">Importación de formato (.docx)</option>
+                    <option value="MANUAL">Registro directo</option>
+                    <option value="INCIDENTE">Incidente de seguridad</option>
                   </select>
                 </div>
               </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block font-semibold mb-1">Control ISO 27701:2025</label>
+                  <label className="block font-medium text-ink-primary mb-1">Control ISO 27701</label>
                   <select
                     value={mcModal.data.iso27701_control_id || 'A.3.12'}
                     onChange={(e) => setMcModal((p) => ({ ...p, data: { ...p.data, iso27701_control_id: e.target.value } }))}
-                    className="w-full px-2.5 py-1.5 rounded border border-surface-border bg-surface-ground font-mono"
+                    className="w-full h-9 px-2.5 rounded-md border border-surface-control bg-surface-card text-xs"
                   >
                     {(controls || []).map((c) => (
-                      <option key={c.id} value={c.id}>{c.id} — {c.title}</option>
+                      <option key={c.id} value={c.id}>{c.id}: {c.title}</option>
                     ))}
                   </select>
                 </div>
                 <div>
-                  <label className="block font-semibold mb-1">Estado MC</label>
+                  <label className="block font-medium text-ink-primary mb-1">Estado</label>
                   <select
                     value={mcModal.data.status || 'ABIERTA'}
                     onChange={(e) => setMcModal((p) => ({ ...p, data: { ...p.data, status: e.target.value } }))}
-                    className="w-full px-2.5 py-1.5 rounded border border-surface-border bg-surface-ground"
+                    className="w-full h-9 px-2.5 rounded-md border border-surface-control bg-surface-card text-xs"
                   >
                     {Object.keys(MC_STATUS_MAP).map((k) => (
                       <option key={k} value={k}>{MC_STATUS_MAP[k].label}</option>
@@ -329,103 +411,137 @@ window.MedidasCorrectivasView = function MedidasCorrectivasView({
                   </select>
                 </div>
                 <div>
-                  <label className="block font-semibold mb-1">Fecha Límite</label>
+                  <label className="block font-medium text-ink-primary mb-1">Fecha límite</label>
                   <input
                     type="date"
                     value={mcModal.data.due_date || ''}
                     onChange={(e) => setMcModal((p) => ({ ...p, data: { ...p.data, due_date: e.target.value } }))}
-                    className="w-full px-2.5 py-1.5 rounded border border-surface-border bg-surface-ground"
+                    className="w-full h-9 px-2.5 rounded-md border border-surface-control bg-surface-card text-xs tabular-nums"
                   />
                 </div>
               </div>
+
               <div>
-                <label className="block font-semibold mb-1">Descripción de la no-conformidad *</label>
+                <label className="block font-medium text-ink-primary mb-1">Descripción de la no conformidad *</label>
                 <textarea
                   rows={2}
                   required
                   value={mcModal.data.nonconformity_desc || ''}
                   onChange={(e) => setMcModal((p) => ({ ...p, data: { ...p.data, nonconformity_desc: e.target.value } }))}
-                  className="w-full px-2.5 py-1.5 rounded border border-surface-border bg-surface-ground"
+                  className="w-full p-2.5 rounded-md border border-surface-control bg-surface-card text-xs"
                 />
               </div>
               <div>
-                <label className="block font-semibold mb-1">Causa raíz</label>
+                <label className="block font-medium text-ink-primary mb-1">Análisis de causa raíz</label>
                 <textarea
                   rows={2}
                   value={mcModal.data.root_cause || ''}
                   onChange={(e) => setMcModal((p) => ({ ...p, data: { ...p.data, root_cause: e.target.value } }))}
-                  className="w-full px-2.5 py-1.5 rounded border border-surface-border bg-surface-ground"
+                  className="w-full p-2.5 rounded-md border border-surface-control bg-surface-card text-xs"
                 />
               </div>
               <div>
-                <label className="block font-semibold mb-1">Medida correctiva a implementar</label>
+                <label className="block font-medium text-ink-primary mb-1">Medida correctiva a implementar</label>
                 <textarea
                   rows={2}
                   value={mcModal.data.action_to_implement || ''}
                   onChange={(e) => setMcModal((p) => ({ ...p, data: { ...p.data, action_to_implement: e.target.value } }))}
-                  className="w-full px-2.5 py-1.5 rounded border border-surface-border bg-surface-ground"
+                  className="w-full p-2.5 rounded-md border border-surface-control bg-surface-card text-xs"
                 />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold mb-1">Responsable de Implementación</label>
+                  <label className="block font-medium text-ink-primary mb-1">Responsable de ejecución</label>
                   <input
                     type="text"
                     value={mcModal.data.responsible_name || ''}
                     onChange={(e) => setMcModal((p) => ({ ...p, data: { ...p.data, responsible_name: e.target.value } }))}
                     placeholder={(users && users[0]?.full_name) || 'Responsable UNSA'}
-                    className="w-full px-2.5 py-1.5 rounded border border-surface-border bg-surface-ground"
+                    className="w-full h-9 px-2.5 rounded-md border border-surface-control bg-surface-card text-xs"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold mb-1">Aprobado por</label>
+                  <label className="block font-medium text-ink-primary mb-1">Aprobado por</label>
                   <input
                     type="text"
                     value={mcModal.data.approved_by_name || ''}
                     onChange={(e) => setMcModal((p) => ({ ...p, data: { ...p.data, approved_by_name: e.target.value } }))}
-                    placeholder="Abog. Carlos Mendoza Valdivia (DPO)"
-                    className="w-full px-2.5 py-1.5 rounded border border-surface-border bg-surface-ground"
+                    placeholder="Oficial de Protección de Datos"
+                    className="w-full h-9 px-2.5 rounded-md border border-surface-control bg-surface-card text-xs"
                   />
                 </div>
               </div>
             </div>
-            <div className="p-3 border-t border-surface-border bg-surface-sidebar flex justify-end gap-2">
-              <button type="button" onClick={() => setMcModal({ open: false, saving: false, data: null })} className="px-3.5 py-1.5 rounded border border-surface-border bg-surface-card text-ink-secondary">
-                Cancelar
-              </button>
-              <button type="submit" disabled={mcModal.saving} className="px-4 py-1.5 rounded bg-[var(--unsa-primary)] text-white font-semibold cursor-pointer disabled:opacity-50">
-                {mcModal.saving ? 'Guardando...' : 'Guardar Medida 10.2'}
-              </button>
+            <div className="px-5 py-3 border-t border-surface-border bg-surface-sidebar flex justify-between gap-2">
+              <div>
+                {!mcModal.data.id && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setMcModal((p) => ({
+                        ...p,
+                        data: {
+                          ...p.data,
+                          incident_id: '',
+                          due_date: '',
+                          nonconformity_desc: '',
+                          root_cause: '',
+                          action_to_implement: '',
+                          responsible_name: '',
+                          approved_by_name: '',
+                        },
+                      }))
+                    }
+                    className="btn-secondary btn-sm"
+                  >
+                    <window.Icon name="Eraser" size={13} />
+                    <span>Limpiar</span>
+                  </button>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <button type="button" onClick={() => setMcModal({ open: false, saving: false, data: null })} className="btn-secondary btn-sm">
+                  Cancelar
+                </button>
+                <button type="submit" disabled={mcModal.saving} className="btn-primary btn-sm">
+                  <window.Icon name="Save" size={14} />
+                  <span>{mcModal.saving ? 'Guardando...' : 'Guardar medida'}</span>
+                </button>
+              </div>
             </div>
           </form>
         </div>
       )}
 
+      {/* Modal Vista Previa Acta Directiva */}
       {d35Modal.open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-xs" style={{ backgroundColor: 'var(--modal-overlay)' }}>
-          <div className="bg-surface-card border border-surface-border rounded max-w-3xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
-            <div className="p-4 border-b border-surface-border bg-surface-sidebar flex items-center justify-between">
-              <div className="font-serif font-bold text-sm text-ink-primary">
-                Informe Revisión por la Dirección D35 (Cláusula 9.3 ISO/IEC 27701:2025)
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ backgroundColor: 'var(--modal-overlay)' }}>
+          <div className="bg-surface-card border border-surface-border rounded-xl max-w-3xl w-full max-h-[85vh] flex flex-col shadow-xl overflow-hidden anim-modal">
+            <div className="px-5 py-3.5 border-b border-surface-border bg-surface-sidebar flex items-center justify-between gap-2">
+              <div className="font-semibold text-sm text-ink-primary">
+                Acta de revisión por la dirección
               </div>
-              <button onClick={() => setD35Modal({ open: false, markdown: '' })} className="text-ink-muted hover:text-ink-primary">✕</button>
+              <button
+                type="button"
+                aria-label="Cerrar vista previa"
+                onClick={() => setD35Modal({ open: false, markdown: '' })}
+                className="p-1.5 rounded-md text-ink-muted hover:text-ink-primary hover:bg-surface-elevated cursor-pointer"
+              >
+                <window.Icon name="X" size={16} />
+              </button>
             </div>
             <div
               className="p-5 flex-1 overflow-y-auto legal-markdown"
               dangerouslySetInnerHTML={window.PIMS_API.renderLegalMarkdown(d35Modal.markdown)}
             />
-            <div className="p-3 border-t border-surface-border bg-surface-sidebar flex justify-end gap-2">
-              <a
-                href="/api/reports/management-review-d35?format=markdown"
-                className="px-3.5 py-1.5 rounded border border-surface-border bg-surface-card text-xs font-semibold"
-              >
-                Descargar .md
+            <div className="px-5 py-3 border-t border-surface-border bg-surface-sidebar flex justify-end gap-2">
+              <a href="/api/reports/management-review-d35?format=markdown" className="btn-secondary btn-sm">
+                <window.Icon name="FileText" size={14} />
+                <span>Descargar .md</span>
               </a>
-              <a
-                href="/api/reports/management-review-d35?format=docx"
-                className="px-3.5 py-1.5 rounded bg-[var(--unsa-primary)] text-white text-xs font-semibold"
-              >
-                Descargar .docx
+              <a href="/api/reports/management-review-d35?format=docx" className="btn-primary btn-sm">
+                <window.Icon name="Download" size={14} />
+                <span>Descargar .docx</span>
               </a>
             </div>
           </div>
@@ -449,12 +565,19 @@ window.InspectorView = function InspectorView({
   const [aiBusy, setAiBusy] = useState(false);
   const [autoAiAfterUpload, setAutoAiAfterUpload] = useState(false);
   const [aiSummary, setAiSummary] = useState(null);
+  const [actionBanner, setActionBanner] = useState(null);
+  const [busyLabel, setBusyLabel] = useState('');
   const [draftingId, setDraftingId] = useState(null);
   const fileRef = useRef(null);
 
   const loadView = async () => {
     const res = await fetch('/api/database-view', { cache: 'no-store' });
-    if (res.ok) setDbView(await res.json());
+    if (res.ok) {
+      const data = await res.json();
+      setDbView(data);
+      return data;
+    }
+    return null;
   };
 
   useEffect(() => {
@@ -463,49 +586,71 @@ window.InspectorView = function InspectorView({
 
   const handleResetInspector = async () => {
     setBusy(true);
+    setBusyLabel('Limpiando archivos y hallazgos temporales de la bandeja...');
     try {
       const res = await apiFetch('/api/reset', { method: 'POST' });
       if (res.ok) {
         setAiSummary(null);
-        showToast('Bandeja del Inspector limpiada. Listo para analizar un nuevo archivo.', 'info');
+        setActionBanner(null);
+        showToast('Bandeja limpiada', 'info', 'Lista para analizar un nuevo documento o esquema.');
         await loadView();
       }
     } finally {
       setBusy(false);
+      setBusyLabel('');
     }
   };
 
   const handleRunAiInspector = async (archivoId = null) => {
     setAiBusy(true);
+    setBusyLabel('Consultando al asistente documental contra los 78 controles ISO 27701...');
     try {
       const qs = archivoId ? `?archivo_id=${encodeURIComponent(archivoId)}` : '';
       const res = await apiFetch(`/api/inspector/ai-analyze${qs}`, { method: 'POST' });
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
         setAiSummary(data);
-        showToast(data.mensaje || 'Análisis con Subagente IA completado.', data.ai_executed ? 'success' : 'info');
+        setActionBanner({
+          title: `Análisis IA completado (${data.hallazgos_nuevos || 0} hallazgos nuevos)`,
+          detail: 'Revisa los hallazgos en la lista inferior y usa «Registrar como incidente» para abrir el formulario prellenado.',
+          showAiCta: false,
+        });
+        showToast(
+          'Análisis documental IA completado',
+          data.ai_executed ? 'success' : 'info',
+          `${data.hallazgos_nuevos || 0} hallazgos adicionales detectados.`
+        );
         await loadView();
       } else {
-        showToast(data.detail || 'Error al ejecutar Subagente IA.', 'error');
+        showToast(data.detail || 'Error al ejecutar análisis asistido.', 'error');
       }
     } catch {
-      showToast('Error de red al invocar Subagente IA.', 'error');
+      showToast('Error de red durante el análisis.', 'error');
     } finally {
       setAiBusy(false);
+      setBusyLabel('');
     }
   };
 
   const handleLoadMockups = async () => {
     setBusy(true);
+    setBusyLabel('Indexando y auditando el corpus documental institucional...');
     try {
       const res = await apiFetch('/api/load-mockups', { method: 'POST' });
       const data = await res.json();
       if (res.ok) {
-        showToast(data.mensaje || 'Corpus cargado y auditado.', 'success');
-        await loadView();
+        const updated = await loadView();
+        const totalH = updated?.hallazgos?.length || 0;
+        setActionBanner({
+          title: 'Corpus institucional procesado',
+          detail: `Se indexaron ${updated?.archivos?.length || 0} documentos y se detectaron ${totalH} hallazgos normativos listos para revisar o promover a incidente.`,
+          showAiCta: true,
+        });
+        showToast('Corpus institucional auditado', 'success', `${totalH} hallazgos disponibles en la bandeja.`);
       }
     } finally {
       setBusy(false);
+      setBusyLabel('');
     }
   };
 
@@ -513,6 +658,7 @@ window.InspectorView = function InspectorView({
     const file = e.target.files?.[0];
     if (!file) return;
     setBusy(true);
+    setBusyLabel(`Extrayendo texto y evaluando reglas sobre '${file.name}'...`);
     try {
       const fd = new FormData();
       fd.append('file', file);
@@ -520,8 +666,21 @@ window.InspectorView = function InspectorView({
       const data = await res.json();
       if (res.ok) {
         await apiFetch('/api/reanalyze', { method: 'POST' });
-        showToast(`Archivo '${file.name}' analizado correctamente.`, 'success');
-        await loadView();
+        const updated = await loadView();
+        const matchingH = (updated?.hallazgos || []).filter((h) => h.origen_archivo === file.name).length;
+        setActionBanner({
+          title: `Archivo '${file.name}' procesado correctamente`,
+          detail: `Detectados ${matchingH} hallazgos directos en este documento. ${autoAiAfterUpload
+            ? 'Ejecutando análisis profundo con IA...'
+            : 'Puedes ejecutar «Analizar con IA» para detectar brechas adicionales o promover un hallazgo a incidente.'
+            }`,
+          showAiCta: !autoAiAfterUpload,
+        });
+        showToast(
+          `Archivo '${file.name}' procesado`,
+          'success',
+          `${matchingH} hallazgos detectados. Revisa la lista inferior.`
+        );
         if (autoAiAfterUpload && data.archivo_id) {
           await handleRunAiInspector(data.archivo_id);
         }
@@ -532,6 +691,7 @@ window.InspectorView = function InspectorView({
       showToast('Error de red al subir el archivo.', 'error');
     } finally {
       setBusy(false);
+      setBusyLabel('');
       e.target.value = '';
     }
   };
@@ -542,7 +702,7 @@ window.InspectorView = function InspectorView({
       const res = await apiFetch(`/api/incidents/draft-from-finding/${h.id}`, { method: 'POST' });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        showToast(data.detail || 'Error al generar borrador desde hallazgo.', 'error');
+        showToast(data.detail || 'Error al generar borrador.', 'error');
         return;
       }
       if (data.already_exists && data.incident) {
@@ -551,6 +711,11 @@ window.InspectorView = function InspectorView({
         return;
       }
       if (data.draft) {
+        showToast(
+          'Borrador de expediente preparado',
+          'success',
+          `Se prellenaron los 3 pasos desde el hallazgo ${h.codigo_regla || ''}. Revisa y confirma para registrarlo.`.trim()
+        );
         onOpenPromoteModal && onOpenPromoteModal(data.draft, {
           findingId: h.id,
           ruleCode: h.codigo_regla,
@@ -565,15 +730,27 @@ window.InspectorView = function InspectorView({
     }
   };
 
+  const originBadge = (codigo) => {
+    const c = String(codigo || '');
+    if (c.startsWith('IA-')) {
+      return <span className="px-2 py-0.5 rounded bg-sky-50 text-sky-900 border border-sky-200 text-[11px] font-medium">Análisis IA · {c}</span>;
+    }
+    if (c === 'AUD-NC') {
+      return <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200 text-[11px] font-medium">Informe auditoría</span>;
+    }
+    return <span className="px-2 py-0.5 rounded bg-rose-50 text-rose-900 border border-rose-200 text-[11px] font-medium">Regla normativa · {c}</span>;
+  };
+
   return (
-    <div className="p-4 sm:p-5 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-5">
+      {/* Cabecera */}
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-serif text-lg font-bold text-ink-primary">
-            Inspector SQL / PDF / DOCX (DSPM + Subagente IA ➔ Registro BD)
+          <h1 className="text-[22px] font-semibold tracking-[-0.015em] text-ink-primary leading-tight">
+            Análisis documental y esquemas
           </h1>
-          <p className="text-xs text-ink-secondary">
-            Escanea esquemas SQL, documentos PDF/DOCX/MD/TXT e Informes de Auditoría para detectar brechas con reglas fijas o con el Subagente IA (78 controles).
+          <p className="text-xs text-ink-muted mt-1">
+            Sube esquemas SQL, documentos PDF, archivos Word o políticas para identificar brechas de privacidad
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -582,75 +759,120 @@ window.InspectorView = function InspectorView({
             type="button"
             onClick={() => fileRef.current?.click()}
             disabled={busy || aiBusy}
-            className="px-3.5 py-2 rounded border border-surface-border bg-surface-card hover:bg-surface-elevated text-xs font-semibold cursor-pointer disabled:opacity-50"
+            className="btn-primary"
           >
-            + Subir SQL / PDF / DOCX / TXT
+            <window.Icon name="Upload" size={15} />
+            <span>{busy ? 'Procesando...' : 'Subir archivo'}</span>
           </button>
           <button
             type="button"
             onClick={() => handleRunAiInspector(null)}
             disabled={busy || aiBusy || !(dbView.archivos?.length > 0)}
-            className="px-3.5 py-2 rounded bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold cursor-pointer disabled:opacity-40"
+            className="btn-secondary border-[var(--unsa-primary)] text-[var(--unsa-primary)]"
           >
-            {aiBusy ? 'Analizando con Subagente IA...' : 'Analizar con Subagente IA (78 Controles)'}
+            <window.Icon name="Sparkles" size={15} />
+            <span>{aiBusy ? 'Analizando...' : 'Analizar con IA'}</span>
           </button>
           <button
             type="button"
             onClick={handleLoadMockups}
             disabled={busy || aiBusy}
-            className="px-4 py-2 rounded bg-[var(--unsa-primary)] hover:bg-[var(--unsa-hover)] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+            className="btn-secondary"
           >
-            {busy ? 'Procesando...' : 'Cargar y Auditar Corpus UNSA'}
+            <window.Icon name="FolderSearch" size={15} />
+            <span>Auditar corpus UNSA</span>
           </button>
           {(dbView.archivos?.length > 0 || dbView.hallazgos?.length > 0) && (
             <button
               type="button"
               onClick={handleResetInspector}
               disabled={busy || aiBusy}
-              className="px-3 py-2 rounded border border-surface-border bg-surface-ground hover:bg-surface-elevated text-xs text-ink-secondary cursor-pointer disabled:opacity-50"
+              className="btn-secondary text-ink-secondary"
             >
-              Limpiar Inspector
+              <window.Icon name="Trash2" size={14} />
+              <span>Limpiar</span>
             </button>
           )}
         </div>
       </div>
 
-      <div className="px-3.5 py-2 rounded bg-surface-card border border-surface-border flex flex-wrap items-center justify-between gap-2 text-xs">
-        <label className="inline-flex items-center gap-2 cursor-pointer">
+      {/* Preferencia de escaneo */}
+      <div className="px-3.5 py-2.5 rounded-lg bg-surface-ground border border-surface-border flex flex-wrap items-center justify-between gap-2 text-xs">
+        <label className="inline-flex items-center gap-2 cursor-pointer text-ink-primary">
           <input
             type="checkbox"
             checked={autoAiAfterUpload}
             onChange={(e) => setAutoAiAfterUpload(e.target.checked)}
             className="w-4 h-4 accent-[var(--unsa-primary)]"
           />
-          <span>Ejecutar Subagente IA (78 controles) automáticamente al subir un nuevo archivo</span>
+          <span>Analizar automáticamente con IA al subir un archivo nuevo</span>
         </label>
-        <span className="font-mono text-[11px] text-ink-muted">Detectores: Reglas R-001..R-007 + Tabla Auditoría .docx + Subagente IA</span>
+        <span className="text-ink-muted">Formatos admitidos: SQL, PDF, Word (.docx), MD y TXT</span>
       </div>
 
-      {aiSummary && (
-        <div className="p-3.5 rounded bg-indigo-50 border border-indigo-200 text-indigo-950 text-xs space-y-1">
-          <div className="font-mono font-bold text-[11px]">
-            Subagente IA Documental • Tipo identificado: {aiSummary.tipo_documento} ({aiSummary.hallazgos_nuevos} hallazgos nuevos)
+      {(busy || aiBusy) && busyLabel && (
+        <div className="p-3.5 rounded-lg bg-surface-card border border-[var(--unsa-primary)] text-xs flex items-center gap-3 anim-settle">
+          <span className="w-4 h-4 border-2 border-[var(--unsa-primary)] border-t-transparent rounded-full animate-spin shrink-0"></span>
+          <span className="font-medium text-ink-primary">{busyLabel}</span>
+        </div>
+      )}
+
+      {actionBanner && !(busy || aiBusy) && (
+        <div className="p-3.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-950 text-xs flex flex-wrap items-center justify-between gap-3 anim-settle">
+          <div className="flex items-start gap-2.5 min-w-0 flex-1">
+            <window.Icon name="CheckCircle2" size={16} className="text-emerald-700 mt-0.5 shrink-0" />
+            <div>
+              <div className="font-semibold text-emerald-900">{actionBanner.title}</div>
+              <div className="text-emerald-800 mt-0.5 leading-snug">{actionBanner.detail}</div>
+            </div>
           </div>
-          <div>{aiSummary.resumen_ejecutivo}</div>
+          <div className="flex items-center gap-2 shrink-0">
+            {actionBanner.showAiCta && (dbView.archivos?.length > 0) && (
+              <button
+                type="button"
+                onClick={() => handleRunAiInspector(null)}
+                className="btn-secondary btn-sm border-emerald-300 text-emerald-900 bg-white"
+              >
+                <window.Icon name="Sparkles" size={13} />
+                <span>Ejecutar análisis IA</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setActionBanner(null)}
+              aria-label="Cerrar resumen"
+              className="p-1 rounded text-emerald-800 hover:bg-emerald-100 cursor-pointer"
+            >
+              <window.Icon name="X" size={14} />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {aiSummary && (
+        <div className="p-3.5 rounded-lg bg-surface-ground border border-surface-border text-xs space-y-1 anim-settle">
+          <div className="font-semibold text-ink-primary flex items-center gap-2">
+            <window.Icon name="Sparkles" size={14} className="text-[var(--unsa-primary)]" />
+            <span>Diagnóstico documental · Tipo identificado: {aiSummary.tipo_documento} ({aiSummary.hallazgos_nuevos} nuevos hallazgos)</span>
+          </div>
+          <div className="text-ink-secondary">{aiSummary.resumen_ejecutivo}</div>
         </div>
       )}
 
       {/* Hallazgos detectados */}
-      <div className="bg-surface-card border border-surface-border rounded overflow-hidden">
-        <div className="p-3.5 border-b border-surface-border bg-surface-sidebar flex items-center justify-between">
-          <span className="font-serif font-bold text-sm text-ink-primary">
-            Hallazgos DSPM Detectados ({dbView.hallazgos?.length || 0})
-          </span>
-          <span className="text-xs font-mono text-ink-muted">
-            Archivos indexados: {dbView.archivos?.length || 0}
+      <section className="bg-surface-card border border-surface-border rounded-lg overflow-hidden">
+        <div className="px-4 py-3 border-b border-surface-border bg-surface-sidebar flex items-center justify-between gap-2">
+          <h2 className="text-[14px] font-semibold text-ink-primary">
+            Hallazgos identificados ({dbView.hallazgos?.length || 0})
+          </h2>
+          <span className="text-xs text-ink-muted tabular-nums">
+            Archivos analizados: {dbView.archivos?.length || 0}
           </span>
         </div>
         <div className="divide-y divide-surface-border">
           {(dbView.hallazgos || []).length === 0 ? (
-            <div className="p-6 text-center text-xs text-ink-muted">
-              No hay hallazgos DSPM activos en el Inspector. Suba un archivo (.sql, .pdf, .md, .txt) o ejecute "Cargar y Auditar Corpus UNSA".
+            <div className="p-8 text-center text-xs text-ink-muted">
+              No hay hallazgos activos en la bandeja. Sube un archivo o ejecuta "Auditar corpus UNSA".
             </div>
           ) : (
             dbView.hallazgos.map((h) => {
@@ -658,39 +880,37 @@ window.InspectorView = function InspectorView({
               const promotedCode = h.promoted_incident_code;
               const isDrafting = draftingId === h.id;
               return (
-                <div key={h.id} className="p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div key={h.id} className="p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
                   <div className="space-y-1 max-w-2xl">
-                    <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
-                      {String(h.codigo_regla || '').startsWith('IA-') ? (
-                        <span className="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-900 font-bold">Subagente IA • {h.codigo_regla}</span>
-                      ) : h.codigo_regla === 'AUD-NC' ? (
-                        <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-bold">Auditoría .docx • {h.codigo_regla}</span>
-                      ) : (
-                        <span className="px-1.5 py-0.5 rounded bg-rose-100 text-rose-900 font-bold">Regla DSPM • {h.codigo_regla}</span>
-                      )}
-                      <span className="px-1.5 py-0.5 rounded bg-surface-ground border border-surface-border">{h.control_iso27701}</span>
-                      <span className="text-ink-muted">{h.nivel_riesgo} • {h.origen_archivo}</span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {originBadge(h.codigo_regla)}
+                      <span className="px-2 py-0.5 rounded bg-surface-ground border border-surface-border font-mono text-[11px] text-ink-primary">
+                        {h.control_iso27701}
+                      </span>
+                      <span className="text-ink-muted">{h.nivel_riesgo} · {h.origen_archivo}</span>
                     </div>
-                    <div className="font-semibold text-ink-primary">{h.titulo}</div>
-                    <div className="text-ink-secondary">{h.descripcion}</div>
+                    <div className="font-semibold text-[13px] text-ink-primary">{h.titulo}</div>
+                    <div className="text-ink-secondary leading-relaxed">{h.descripcion}</div>
                   </div>
                   <div className="shrink-0">
                     {promotedId ? (
                       <button
                         type="button"
                         onClick={() => onOpenExistingIncident && onOpenExistingIncident({ id: promotedId, incident_code: promotedCode })}
-                        className="px-3 py-1.5 rounded bg-emerald-700 hover:bg-emerald-800 text-white font-mono text-[11px] font-semibold cursor-pointer"
+                        className="btn-secondary btn-sm text-emerald-800 border-emerald-300 bg-emerald-50"
                       >
-                        Ver {promotedCode} →
+                        <window.Icon name="ArrowUpRight" size={14} />
+                        <span>Ver {promotedCode}</span>
                       </button>
                     ) : (
                       <button
                         type="button"
                         disabled={draftingId !== null}
                         onClick={() => handlePromote(h)}
-                        className="px-3 py-1.5 rounded bg-[var(--unsa-primary)] hover:bg-[var(--unsa-hover)] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                        className="btn-primary btn-sm"
                       >
-                        {isDrafting ? 'Autocompletando IA...' : 'Promover a Incidente BD'}
+                        <window.Icon name="FilePlus2" size={14} />
+                        <span>{isDrafting ? 'Preparando...' : 'Registrar como incidente'}</span>
                       </button>
                     )}
                   </div>
@@ -699,29 +919,33 @@ window.InspectorView = function InspectorView({
             })
           )}
         </div>
-      </div>
+      </section>
 
       {/* Archivos indexados */}
       {(dbView.archivos || []).length > 0 && (
-        <div className="bg-surface-card border border-surface-border rounded p-3.5 space-y-2">
-          <div className="font-serif font-bold text-sm text-ink-primary">Archivos Analizados</div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+        <section className="bg-surface-card border border-surface-border rounded-lg overflow-hidden">
+          <div className="px-4 py-3 border-b border-surface-border bg-surface-sidebar">
+            <h2 className="text-[14px] font-semibold text-ink-primary">Archivos procesados</h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:gap-px bg-surface-border">
             {dbView.archivos.map((a) => (
-              <div key={a.id} className="p-2.5 rounded bg-surface-ground border border-surface-border flex items-center justify-between text-xs">
-                <div>
-                  <div className="font-mono font-semibold text-ink-primary">{a.nombre_archivo}</div>
-                  <div className="text-[11px] text-ink-muted">{a.tipo_archivo} • {a.fecha_carga}</div>
+              <div key={a.id} className="p-3.5 bg-surface-card flex items-center justify-between gap-3 text-xs">
+                <div className="min-w-0">
+                  <div className="font-mono font-medium text-ink-primary truncate">{a.nombre_archivo}</div>
+                  <div className="text-xs text-ink-muted tabular-nums">{a.tipo_archivo} · {a.fecha_carga}</div>
                 </div>
                 <button
+                  type="button"
                   onClick={() => onInspectDocument(a.id)}
-                  className="px-2.5 py-1 rounded border border-surface-border bg-surface-card text-[11px] font-mono cursor-pointer"
+                  className="btn-secondary btn-sm shrink-0"
                 >
-                  Inspeccionar
+                  <window.Icon name="Eye" size={13} />
+                  <span>Inspeccionar</span>
                 </button>
               </div>
             ))}
           </div>
-        </div>
+        </section>
       )}
     </div>
   );
@@ -730,15 +954,22 @@ window.InspectorView = function InspectorView({
 window.ControlesIsoDocsView = function ControlesIsoDocsView({
   controls,
   documents,
+  initialSubTab,
   onFilterByControl,
   onInspectDocument,
   onOpenLegalModal,
 }) {
   const { useState, useEffect } = React;
-  const [subTab, setSubTab] = useState('controls');
+  const [subTab, setSubTab] = useState(initialSubTab || 'controls');
   const [tableFilter, setTableFilter] = useState('ALL');
   const [q, setQ] = useState('');
   const [templates, setTemplates] = useState([]);
+
+  useEffect(() => {
+    if (initialSubTab) {
+      setSubTab(initialSubTab);
+    }
+  }, [initialSubTab]);
 
   useEffect(() => {
     fetch('/api/templates/pims')
@@ -761,54 +992,62 @@ window.ControlesIsoDocsView = function ControlesIsoDocsView({
   });
 
   return (
-    <div className="p-4 sm:p-5 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="font-serif text-lg font-bold text-ink-primary">
-            Catálogo Oficial ISO/IEC 27701:2025 & Corpus Documental UNSA
-          </h1>
-          <p className="text-xs text-ink-secondary">
-            78 controles verificados (31 A.1 Controller, 18 A.2 Processor, 29 A.3 Seguridad) + documentos institucionales fuente.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-1.5 text-xs font-mono">
+    <div className="space-y-5">
+      <div>
+        <h1 className="text-[22px] font-semibold tracking-[-0.015em] text-ink-primary leading-tight">
+          Normativa, documentos y plantillas
+        </h1>
+        <p className="text-xs text-ink-muted mt-1">
+          Catálogo de 78 controles ISO/IEC 27701:2025, corpus documental institucional y formatos oficiales en Word
+        </p>
+      </div>
+
+      {/* Pestañas subrayadas */}
+      <div className="flex overflow-x-auto border-b border-surface-border gap-6 text-[13px]">
+        {[
+          { id: 'controls', label: `Controles ISO 27701 (${controls?.length || 78})` },
+          { id: 'docs', label: `Documentos institucionales (${documents?.length || 0})` },
+          { id: 'templates', label: `Plantillas oficiales .docx (${templates.length})` },
+        ].map((tb) => (
           <button
-            onClick={() => setSubTab('controls')}
-            className={`px-3 py-1.5 rounded border cursor-pointer ${subTab === 'controls' ? 'bg-[var(--unsa-primary)] text-white border-[var(--unsa-primary)] font-bold' : 'bg-surface-card border-surface-border'}`}
+            key={tb.id}
+            type="button"
+            onClick={() => setSubTab(tb.id)}
+            className={`py-2.5 whitespace-nowrap border-b-2 transition-colors cursor-pointer ${subTab === tb.id
+              ? 'border-[var(--unsa-primary)] text-ink-primary font-semibold'
+              : 'border-transparent text-ink-muted hover:text-ink-primary'
+              }`}
           >
-            78 Controles ISO 27701
+            {tb.label}
           </button>
-          <button
-            onClick={() => setSubTab('docs')}
-            className={`px-3 py-1.5 rounded border cursor-pointer ${subTab === 'docs' ? 'bg-[var(--unsa-primary)] text-white border-[var(--unsa-primary)] font-bold' : 'bg-surface-card border-surface-border'}`}
-          >
-            Documentos UNSA ({documents?.length || 0})
-          </button>
-          <button
-            onClick={() => setSubTab('templates')}
-            className={`px-3 py-1.5 rounded border cursor-pointer ${subTab === 'templates' ? 'bg-[var(--unsa-primary)] text-white border-[var(--unsa-primary)] font-bold' : 'bg-surface-card border-surface-border'}`}
-          >
-            Plantillas PIMS (.docx) ({templates.length})
-          </button>
-        </div>
+        ))}
       </div>
 
       {subTab !== 'templates' && (
-        <div className="flex flex-wrap gap-2 text-xs">
-          <input
-            type="text"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Buscar por código (A.3.12), título o descripción..."
-            className="flex-1 min-w-[220px] px-3 py-1.5 rounded border border-surface-border bg-surface-card"
-          />
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <div className="relative flex-1 min-w-[220px]">
+            <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none">
+              <window.Icon name="Search" size={14} />
+            </span>
+            <input
+              type="text"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Buscar por código (ej. A.3.12), título o guía..."
+              className="w-full h-8 pl-8 pr-3 rounded-md border border-surface-control bg-surface-card text-xs"
+            />
+          </div>
           {subTab === 'controls' && (
-            <div className="flex gap-1 font-mono">
+            <div className="flex gap-1">
               {['ALL', 'A.1', 'A.2', 'A.3'].map((tb) => (
                 <button
                   key={tb}
+                  type="button"
                   onClick={() => setTableFilter(tb)}
-                  className={`px-3 py-1.5 rounded border cursor-pointer ${tableFilter === tb ? 'bg-[var(--unsa-primary)] text-white border-[var(--unsa-primary)] font-bold' : 'bg-surface-card border-surface-border'}`}
+                  className={`h-8 px-3 rounded-md border font-medium transition-colors cursor-pointer ${tableFilter === tb
+                    ? 'bg-[var(--unsa-primary)] text-white border-[var(--unsa-primary)]'
+                    : 'bg-surface-card text-ink-secondary border-surface-control hover:text-ink-primary'
+                    }`}
                 >
                   {tb === 'ALL' ? 'Todos (78)' : tb}
                 </button>
@@ -819,67 +1058,70 @@ window.ControlesIsoDocsView = function ControlesIsoDocsView({
       )}
 
       {subTab === 'templates' ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {templates.map((tpl) => (
-            <div key={tpl.id} className="p-4 rounded bg-surface-card border border-surface-border flex flex-col justify-between gap-3 text-xs">
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px]">
-                  <span className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-900 border border-rose-200 font-bold">{tpl.clause}</span>
-                  <span className="text-ink-muted">{tpl.origin}</span>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          {templates.map((tpl) => {
+            const displayTitle = TEMPLATE_DISPLAY_TITLES[tpl.id] || tpl.title;
+            return (
+              <div key={tpl.id} className="p-4 rounded-lg bg-surface-card border border-surface-border flex flex-col justify-between gap-3.5 text-xs">
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="px-2 py-0.5 rounded bg-surface-ground border border-surface-border font-medium text-[11px] text-ink-primary">
+                      {tpl.clause}
+                    </span>
+                    {tpl.supports_import && (
+                      <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-900 border border-emerald-200 text-[11px] font-medium">
+                        Admite importación
+                      </span>
+                    )}
+                  </div>
+                  <h2 className="font-semibold text-sm text-ink-primary">{displayTitle}</h2>
+                  <p className="text-ink-secondary leading-relaxed">{tpl.description}</p>
                 </div>
-                <div className="font-serif font-bold text-sm text-ink-primary">{tpl.title}</div>
-                <div className="text-ink-secondary leading-relaxed">{tpl.description}</div>
-              </div>
-              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-surface-border/60 font-mono text-[11px]">
-                <a
-                  href={`/api/templates/pims/${tpl.id}/blank`}
-                  className="px-3 py-1.5 rounded border border-surface-border bg-surface-ground hover:bg-surface-elevated text-ink-primary font-semibold"
-                >
-                  Plantilla en Blanco (.docx)
-                </a>
-                {tpl.supports_export_live && tpl.live_url && (
-                  <a
-                    href={tpl.live_url}
-                    className="px-3 py-1.5 rounded bg-[var(--unsa-primary)] hover:bg-[var(--unsa-hover)] text-white font-semibold"
-                  >
-                    Generar con Datos BD (.docx)
+                <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-surface-border">
+                  <a href={`/api/templates/pims/${tpl.id}/blank`} className="btn-secondary btn-sm">
+                    <window.Icon name="FileDown" size={14} />
+                    <span>Plantilla en blanco (.docx)</span>
                   </a>
-                )}
-                {tpl.supports_import && (
-                  <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-900 border border-emerald-200 text-[10px]">
-                    Admite Importación .docx
-                  </span>
-                )}
+                  {tpl.supports_export_live && tpl.live_url && (
+                    <a href={tpl.live_url} className="btn-primary btn-sm">
+                      <window.Icon name="FileCheck2" size={14} />
+                      <span>Generar con datos actuales</span>
+                    </a>
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       ) : subTab === 'controls' ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {filteredControls.map((c) => (
-            <div key={c.id} className="p-3.5 rounded bg-surface-card border border-surface-border flex flex-col justify-between gap-2 text-xs">
+            <div key={c.id} className="p-4 rounded-lg bg-surface-card border border-surface-border flex flex-col justify-between gap-2.5 text-xs">
               <div>
-                <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className="font-mono font-bold text-ink-primary">{c.id} • {c.table}</span>
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <span className="font-mono font-semibold text-ink-primary">{c.id} · {c.table}</span>
                   <div className="flex items-center gap-1.5">
                     {c.incidents_count > 0 && (
                       <button
+                        type="button"
                         onClick={() => onFilterByControl(c.id)}
-                        className="px-2 py-0.5 rounded bg-rose-50 text-rose-900 border border-rose-200 font-mono text-[10px] font-bold cursor-pointer"
+                        className="px-2 py-0.5 rounded bg-rose-50 text-rose-900 border border-rose-200 text-[11px] font-medium cursor-pointer"
                       >
                         {c.incidents_count} incidente{c.incidents_count > 1 ? 's' : ''}
                       </button>
                     )}
                     <button
+                      type="button"
                       onClick={() => onOpenLegalModal('iso27701', c.id)}
-                      className="px-2 py-0.5 rounded border border-surface-border bg-surface-ground font-mono text-[10px] cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-surface-control bg-surface-ground hover:bg-surface-elevated text-[11px] font-medium cursor-pointer"
                     >
-                      Puente Legal
+                      <window.Icon name="Scale" size={12} className="text-[var(--unsa-primary)]" />
+                      <span>Equivalencia legal</span>
                     </button>
                   </div>
                 </div>
-                <div className="font-serif font-bold text-sm text-ink-primary">{c.title}</div>
-                <div className="text-[11px] font-mono text-ink-muted mb-1.5">{c.role} • Pág. PDF {c.pdf_page || 'ISO 27701'}</div>
+                <div className="font-semibold text-sm text-ink-primary">{c.title}</div>
+                <div className="text-xs text-ink-muted mb-1.5">{c.role} · Pág. {c.pdf_page || 'ISO 27701'}</div>
                 {c.annex_b_guidance && (
                   <div className="text-ink-secondary leading-relaxed">{c.annex_b_guidance}</div>
                 )}
@@ -890,25 +1132,23 @@ window.ControlesIsoDocsView = function ControlesIsoDocsView({
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {filteredDocs.map((d, idx) => (
-            <div key={idx} className="p-3.5 rounded bg-surface-card border border-surface-border flex items-center justify-between gap-3 text-xs">
+            <div key={idx} className="p-3.5 rounded-lg bg-surface-card border border-surface-border flex items-center justify-between gap-3 text-xs">
               <div className="min-w-0">
-                <div className="font-mono font-bold text-ink-primary truncate">{d.nombre}</div>
-                <div className="text-ink-secondary line-clamp-1">{d.descripcion}</div>
+                <div className="font-mono font-medium text-ink-primary truncate">{d.nombre}</div>
+                <div className="text-ink-secondary line-clamp-1 mt-0.5">{d.descripcion}</div>
               </div>
-              <div className="flex items-center gap-1.5 shrink-0 font-mono text-[11px]">
+              <div className="flex items-center gap-1.5 shrink-0">
                 <button
+                  type="button"
                   onClick={() => onInspectDocument(d.id || d.nombre)}
-                  className="px-2.5 py-1 rounded border border-surface-border bg-surface-ground cursor-pointer"
+                  className="btn-secondary btn-sm"
                 >
-                  Cláusulas
+                  <window.Icon name="Eye" size={13} />
+                  <span>Cláusulas</span>
                 </button>
-                <a
-                  href={d.raw_url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="px-2.5 py-1 rounded bg-[var(--unsa-primary)] text-white"
-                >
-                  Abrir
+                <a href={d.raw_url} target="_blank" rel="noreferrer" className="btn-primary btn-sm">
+                  <window.Icon name="ExternalLink" size={13} />
+                  <span>Abrir</span>
                 </a>
               </div>
             </div>
@@ -936,9 +1176,9 @@ window.DirectoriosActivosView = function DirectoriosActivosView({
 
   const loadAux = async () => {
     const [rRes, cRes, dRes] = await Promise.all([
-      fetch('/api/recipients?include_inactive=true'),
-      fetch('/api/config'),
-      fetch('/api/db/info'),
+      fetch('/api/recipients?include_inactive=true', { cache: 'no-store' }),
+      fetch('/api/config', { cache: 'no-store' }),
+      fetch('/api/db/info', { cache: 'no-store' }),
     ]);
     if (rRes.ok) setRecipients((await rRes.json()).recipients || []);
     if (cRes.ok) setCfg((await cRes.json()).config || null);
@@ -997,8 +1237,9 @@ window.DirectoriosActivosView = function DirectoriosActivosView({
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
         setDbInfo(data.info || null);
-        showToast(data.mensaje || 'Operación de base de datos completada.', 'success');
-        onConfigUpdated && onConfigUpdated();
+        await loadAux();
+        showToast(data.mensaje || 'Operación completada.', 'success');
+        onConfigUpdated && (await onConfigUpdated());
       } else {
         showToast(data.detail || 'No se pudo completar la operación.', 'error');
       }
@@ -1008,27 +1249,32 @@ window.DirectoriosActivosView = function DirectoriosActivosView({
   };
 
   return (
-    <div className="p-4 sm:p-5 space-y-4">
+    <div className="space-y-5">
       <div>
-        <h1 className="font-serif text-lg font-bold text-ink-primary">
-          Responsables, Activos de Información y Configuración PIMS
+        <h1 className="text-[22px] font-semibold tracking-[-0.015em] text-ink-primary leading-tight">
+          Organización, activos y configuración
         </h1>
-        <p className="text-xs text-ink-secondary">
-          Directorio organizacional UNSA ({users?.length || 0} empleados, {assets?.length || 0} activos, destinatarios y parámetros DPO).
+        <p className="text-xs text-ink-muted mt-1">
+          Directorio de responsables ({users?.length || 0}), activos institucionales ({assets?.length || 0}) y parámetros del sistema
         </p>
       </div>
 
-      <div className="flex flex-wrap gap-1.5 text-xs font-mono">
+      {/* Pestañas subrayadas */}
+      <div className="flex overflow-x-auto border-b border-surface-border gap-6 text-[13px]">
         {[
           { id: 'users', label: `Responsables (${users?.length || 0})` },
-          { id: 'assets', label: `Activos UNSA (${assets?.length || 0})` },
-          { id: 'recipients', label: `Destinatarios (${recipients.length})` },
-          { id: 'config', label: 'Configuración PIMS' },
+          { id: 'assets', label: `Activos de información (${assets?.length || 0})` },
+          { id: 'recipients', label: `Destinatarios de alerta (${recipients.length})` },
+          { id: 'config', label: 'Configuración institucional' },
         ].map((t) => (
           <button
             key={t.id}
+            type="button"
             onClick={() => setSubTab(t.id)}
-            className={`px-3 py-1.5 rounded border cursor-pointer ${subTab === t.id ? 'bg-[var(--unsa-primary)] text-white border-[var(--unsa-primary)] font-bold' : 'bg-surface-card border-surface-border'}`}
+            className={`py-2.5 whitespace-nowrap border-b-2 transition-colors cursor-pointer ${subTab === t.id
+              ? 'border-[var(--unsa-primary)] text-ink-primary font-semibold'
+              : 'border-transparent text-ink-muted hover:text-ink-primary'
+              }`}
           >
             {t.label}
           </button>
@@ -1036,25 +1282,25 @@ window.DirectoriosActivosView = function DirectoriosActivosView({
       </div>
 
       {subTab === 'users' && (
-        <div className="bg-surface-card border border-surface-border rounded overflow-x-auto">
+        <div className="bg-surface-card border border-surface-border rounded-lg overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-surface-sidebar border-b border-surface-border font-mono text-[11px] text-ink-muted">
+            <thead className="border-b border-surface-border text-xs text-ink-muted">
               <tr>
-                <th className="p-3">ID</th>
-                <th className="p-3">Nombre Completo</th>
-                <th className="p-3">Cargo / Rol</th>
-                <th className="p-3">Unidad Orgánica</th>
-                <th className="p-3">Correo</th>
+                <th className="py-3 px-3.5 font-medium">ID</th>
+                <th className="py-3 px-3.5 font-medium">Nombre completo</th>
+                <th className="py-3 px-3.5 font-medium">Cargo o rol</th>
+                <th className="py-3 px-3.5 font-medium">Unidad orgánica</th>
+                <th className="py-3 px-3.5 font-medium">Correo</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-surface-border">
               {(users || []).map((u) => (
                 <tr key={u.id} className="hover:bg-surface-ground">
-                  <td className="p-3 font-mono">{u.id}</td>
-                  <td className="p-3 font-semibold text-ink-primary">{u.full_name}</td>
-                  <td className="p-3 text-ink-secondary">{u.position || 'Personal UNSA'}</td>
-                  <td className="p-3 text-ink-secondary">{u.area || 'UNSA'}</td>
-                  <td className="p-3 font-mono text-ink-muted">{u.email}</td>
+                  <td className="py-3 px-3.5 font-mono tabular-nums text-ink-muted">{u.id}</td>
+                  <td className="py-3 px-3.5 font-medium text-ink-primary">{u.full_name}</td>
+                  <td className="py-3 px-3.5 text-ink-secondary">{u.position || 'Personal UNSA'}</td>
+                  <td className="py-3 px-3.5 text-ink-secondary">{u.area || 'UNSA'}</td>
+                  <td className="py-3 px-3.5 font-mono text-ink-muted">{u.email}</td>
                 </tr>
               ))}
             </tbody>
@@ -1065,15 +1311,17 @@ window.DirectoriosActivosView = function DirectoriosActivosView({
       {subTab === 'assets' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {(assets || []).map((a) => (
-            <div key={a.id} className="p-3.5 rounded bg-surface-card border border-surface-border text-xs space-y-1">
-              <div className="flex items-center justify-between font-mono text-[11px]">
-                <span className="font-bold text-ink-primary">{a.code} (id={a.id})</span>
-                <span className="px-2 py-0.5 rounded bg-surface-ground border border-surface-border">{a.classification}</span>
+            <div key={a.id} className="p-4 rounded-lg bg-surface-card border border-surface-border text-xs space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="font-mono font-medium text-ink-primary">{a.code}</span>
+                <span className="px-2 py-0.5 rounded bg-surface-ground border border-surface-border text-[11px] font-medium text-ink-secondary">
+                  {a.classification}
+                </span>
               </div>
-              <div className="font-serif font-bold text-sm text-ink-primary">{a.name}</div>
+              <h2 className="font-semibold text-sm text-ink-primary">{a.name}</h2>
               <div className="text-ink-secondary">{a.description}</div>
-              <div className="text-[11px] font-mono text-ink-muted pt-1">
-                Custodio: {a.custodians} • Retención: {a.retention_period}
+              <div className="text-xs text-ink-muted pt-1">
+                Custodio: {a.custodians} · Retención: {a.retention_period}
               </div>
             </div>
           ))}
@@ -1082,40 +1330,41 @@ window.DirectoriosActivosView = function DirectoriosActivosView({
 
       {subTab === 'recipients' && (
         <div className="space-y-3">
-          <form onSubmit={handleAddRecipient} className="p-3.5 rounded bg-surface-card border border-surface-border flex flex-wrap gap-2 text-xs">
+          <form onSubmit={handleAddRecipient} className="p-3.5 rounded-lg bg-surface-card border border-surface-border flex flex-wrap gap-2 text-xs">
             <input
               type="email"
               required
               value={newRec.email}
               onChange={(e) => setNewRec({ ...newRec, email: e.target.value })}
               placeholder="correo@unsa.edu.pe"
-              className="px-3 py-1.5 rounded border border-surface-border bg-surface-ground"
+              className="h-9 px-3 rounded-md border border-surface-control bg-surface-card"
             />
             <input
               type="text"
               required
               value={newRec.label}
               onChange={(e) => setNewRec({ ...newRec, label: e.target.value })}
-              placeholder="Cargo o área destinataria"
-              className="flex-1 min-w-[200px] px-3 py-1.5 rounded border border-surface-border bg-surface-ground"
+              placeholder="Cargo o unidad destinataria"
+              className="flex-1 min-w-[200px] h-9 px-3 rounded-md border border-surface-control bg-surface-card"
             />
-            <button type="submit" className="px-4 py-1.5 rounded bg-[var(--unsa-primary)] text-white font-semibold cursor-pointer">
-              + Agregar Destinatario
+            <button type="submit" className="btn-primary">
+              <window.Icon name="Plus" size={14} />
+              <span>Agregar destinatario</span>
             </button>
           </form>
 
-          <div className="bg-surface-card border border-surface-border rounded divide-y divide-surface-border text-xs">
+          <div className="bg-surface-card border border-surface-border rounded-lg divide-y divide-surface-border text-xs">
             {recipients.map((r) => (
-              <div key={r.id} className="p-3 flex items-center justify-between gap-2">
+              <div key={r.id} className="px-4 py-3 flex items-center justify-between gap-2">
                 <div>
-                  <div className="font-semibold text-ink-primary">{r.label}</div>
+                  <div className="font-medium text-ink-primary">{r.label}</div>
                   <div className="font-mono text-ink-muted">{r.email}</div>
                 </div>
                 <button
+                  type="button"
                   onClick={() => handleToggleRecipient(r)}
-                  className={`px-2.5 py-1 rounded border font-mono text-[11px] cursor-pointer ${
-                    r.is_active ? 'bg-emerald-50 text-emerald-900 border-emerald-300' : 'bg-surface-ground text-ink-muted border-surface-border'
-                  }`}
+                  className={`h-7 px-2.5 rounded-md border text-[11px] font-medium cursor-pointer ${r.is_active ? 'bg-emerald-50 text-emerald-900 border-emerald-200' : 'bg-surface-ground text-ink-muted border-surface-border'
+                    }`}
                 >
                   {r.is_active ? 'Activo' : 'Inactivo'}
                 </button>
@@ -1127,94 +1376,99 @@ window.DirectoriosActivosView = function DirectoriosActivosView({
 
       {subTab === 'config' && cfg && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-          <form onSubmit={handleSaveConfig} className="p-4 rounded bg-surface-card border border-surface-border space-y-3 text-xs">
-            <div className="font-serif font-bold text-sm text-ink-primary">Parámetros Institucionales PIMS</div>
+          <form onSubmit={handleSaveConfig} className="p-5 rounded-lg bg-surface-card border border-surface-border space-y-3.5 text-xs">
+            <h2 className="font-semibold text-sm text-ink-primary">Parámetros institucionales y DPO</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block font-semibold mb-1">Entidad / Organización</label>
+                <label className="block font-medium text-ink-primary mb-1">Entidad u organización</label>
                 <input
                   type="text"
                   value={cfg.org_name || ''}
                   onChange={(e) => setCfg({ ...cfg, org_name: e.target.value })}
-                  className="w-full px-3 py-1.5 rounded border border-surface-border bg-surface-ground"
+                  className="w-full h-9 px-3 rounded-md border border-surface-control bg-surface-card"
                 />
               </div>
               <div>
-                <label className="block font-semibold mb-1">RUC</label>
+                <label className="block font-medium text-ink-primary mb-1">RUC</label>
                 <input
                   type="text"
                   value={cfg.org_ruc || ''}
                   onChange={(e) => setCfg({ ...cfg, org_ruc: e.target.value })}
-                  className="w-full px-3 py-1.5 rounded border border-surface-border bg-surface-ground"
+                  className="w-full h-9 px-3 rounded-md border border-surface-control bg-surface-card tabular-nums"
                 />
               </div>
               <div>
-                <label className="block font-semibold mb-1">Representante Legal</label>
+                <label className="block font-medium text-ink-primary mb-1">Representante legal</label>
                 <input
                   type="text"
                   value={cfg.legal_rep_name || ''}
                   onChange={(e) => setCfg({ ...cfg, legal_rep_name: e.target.value })}
-                  className="w-full px-3 py-1.5 rounded border border-surface-border bg-surface-ground"
+                  className="w-full h-9 px-3 rounded-md border border-surface-control bg-surface-card"
                 />
               </div>
               <div>
-                <label className="block font-semibold mb-1">Oficial de Protección de Datos (DPO)</label>
+                <label className="block font-medium text-ink-primary mb-1">Oficial de Protección de Datos</label>
                 <input
                   type="text"
                   value={cfg.dpo_name || ''}
                   onChange={(e) => setCfg({ ...cfg, dpo_name: e.target.value })}
-                  className="w-full px-3 py-1.5 rounded border border-surface-border bg-surface-ground"
+                  className="w-full h-9 px-3 rounded-md border border-surface-control bg-surface-card"
                 />
               </div>
               <div>
-                <label className="block font-semibold mb-1">Correo DPO</label>
+                <label className="block font-medium text-ink-primary mb-1">Correo del DPO</label>
                 <input
                   type="email"
                   value={cfg.dpo_email || ''}
                   onChange={(e) => setCfg({ ...cfg, dpo_email: e.target.value })}
-                  className="w-full px-3 py-1.5 rounded border border-surface-border bg-surface-ground"
+                  className="w-full h-9 px-3 rounded-md border border-surface-control bg-surface-card"
                 />
               </div>
               <div>
-                <label className="block font-semibold mb-1">UIT de Referencia (S/)</label>
+                <label className="block font-medium text-ink-primary mb-1">UIT de referencia (S/)</label>
                 <input
                   type="number"
                   value={cfg.uit_value_pen || 5150}
                   onChange={(e) => setCfg({ ...cfg, uit_value_pen: e.target.value })}
-                  className="w-full px-3 py-1.5 rounded border border-surface-border bg-surface-ground"
+                  className="w-full h-9 px-3 rounded-md border border-surface-control bg-surface-card tabular-nums"
                 />
               </div>
             </div>
-            <div className="flex justify-end">
-              <button type="submit" className="px-4 py-2 rounded bg-[var(--unsa-primary)] text-white font-semibold cursor-pointer">
-                Guardar Configuración
+            <div className="flex justify-end pt-1">
+              <button type="submit" className="btn-primary">
+                <window.Icon name="Save" size={14} />
+                <span>Guardar configuración</span>
               </button>
             </div>
           </form>
 
-          {/* Panel de Puntos de Control (Snapshot) y Reset de Demostración */}
-          <div className="p-4 rounded bg-surface-card border border-surface-border space-y-3 text-xs">
+          {/* Respaldos de Base de Datos */}
+          <div className="p-5 rounded-lg bg-surface-card border border-surface-border space-y-3.5 text-xs">
             <div>
-              <div className="font-serif font-bold text-sm text-ink-primary">
-                Base de Datos Única & Puntos de Control (Snapshots)
-              </div>
-              <p className="text-ink-secondary mt-0.5">
-                Todo el sistema (Incidentes 2023–2026, Medidas 10.2, Inspector DSPM y Agente SQLGlot) opera sobre una única base SQLite local.
+              <h2 className="font-semibold text-sm text-ink-primary">
+                Respaldos y restauración de demostración
+              </h2>
+              <p className="text-ink-secondary mt-1">
+                Guarda un punto de restauración antes de realizar pruebas o restablece los datos iniciales de demostración.
               </p>
             </div>
 
             {dbInfo && (
-              <div className="p-3 rounded bg-surface-ground border border-surface-border font-mono text-[11px] space-y-1">
-                <div className="truncate" title={dbInfo.db_path}><strong>Archivo BD:</strong> {dbInfo.db_path}</div>
-                <div>
-                  <strong>Registros activos:</strong> {dbInfo.incidents_count} incidentes • {dbInfo.corrective_actions_count} MC D34 • {dbInfo.actions_count} acciones ({dbInfo.db_size_kb} KB)
+              <div className="p-3.5 rounded-lg bg-surface-ground border border-surface-border space-y-1.5">
+                <div className="truncate text-ink-secondary" title={dbInfo.db_path}>
+                  <span className="font-medium text-ink-primary">Archivo activo:</span>{' '}
+                  <span className="font-mono">{dbInfo.db_path}</span>
+                </div>
+                <div className="text-ink-secondary tabular-nums">
+                  <span className="font-medium text-ink-primary">Registros:</span>{' '}
+                  {dbInfo.incidents_count} incidentes · {dbInfo.corrective_actions_count} medidas correctivas · {dbInfo.actions_count} acciones ({dbInfo.db_size_kb} KB)
                 </div>
                 <div>
-                  <strong>Punto de control:</strong>{' '}
+                  <span className="font-medium text-ink-primary">Último respaldo:</span>{' '}
                   {dbInfo.has_checkpoint ? (
-                    <span className="text-emerald-700 font-bold">Guardado el {dbInfo.checkpoint_updated_at}</span>
+                    <span className="text-emerald-700 font-medium tabular-nums">Guardado el {dbInfo.checkpoint_updated_at}</span>
                   ) : (
-                    <span className="text-ink-muted">Aún no se ha guardado un snapshot personalizado</span>
+                    <span className="text-ink-muted">Sin respaldo guardado todavía</span>
                   )}
                 </div>
               </div>
@@ -1225,25 +1479,28 @@ window.DirectoriosActivosView = function DirectoriosActivosView({
                 type="button"
                 disabled={dbBusy}
                 onClick={() => handleDbAction('/api/db/checkpoint')}
-                className="px-3.5 py-2 rounded bg-[var(--unsa-primary)] hover:bg-[var(--unsa-hover)] text-white font-semibold cursor-pointer disabled:opacity-50"
+                className="btn-primary btn-sm"
               >
-                1. Guardar Punto de Control Actual
+                <window.Icon name="Save" size={14} />
+                <span>Guardar respaldo actual</span>
               </button>
               <button
                 type="button"
                 disabled={dbBusy || !dbInfo?.has_checkpoint}
                 onClick={() => handleDbAction('/api/db/restore-checkpoint')}
-                className="px-3.5 py-2 rounded border border-surface-border bg-surface-ground hover:bg-surface-elevated text-ink-primary font-semibold cursor-pointer disabled:opacity-40"
+                className="btn-secondary btn-sm"
               >
-                2. Volver al Punto Guardado
+                <window.Icon name="RotateCcw" size={14} />
+                <span>Restaurar respaldo</span>
               </button>
               <button
                 type="button"
                 disabled={dbBusy}
                 onClick={() => handleDbAction('/api/db/reset-demo-seed')}
-                className="px-3.5 py-2 rounded border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 font-semibold cursor-pointer disabled:opacity-50"
+                className="btn-secondary btn-sm border-amber-300 bg-amber-50 text-amber-950 hover:bg-amber-100"
               >
-                3. Restaurar Estado Inicial de Demo (15 incidentes)
+                <window.Icon name="RefreshCw" size={14} />
+                <span>Restablecer datos iniciales</span>
               </button>
             </div>
           </div>

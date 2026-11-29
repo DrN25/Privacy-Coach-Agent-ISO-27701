@@ -8,18 +8,32 @@ from fastapi import APIRouter, HTTPException, Query
 
 from ...agents.doc_inspector_agent import analizar_documentos_con_ia
 from ...core.config import settings
-from ...infrastructure.repository import repository
-from ...knowledge_bridge import knowledge_bridge
+from ...core.paths import PROJECT_ROOT
+from ...infrastructure.knowledge import knowledge_bridge
 from ...services.audit_service import audit_service
-from ...services.ingestion_service import ingestion_service
 from ...services.document_processor import document_processor
+from ...services.ingestion_service import ingestion_service
+from ..dependencies import RepoDep
 
 router = APIRouter(tags=["Audit"])
 
 
+def obtener_base_dir() -> str:
+    """Retorna la raíz del proyecto para localizar corpus documentales."""
+    return str(PROJECT_ROOT)
+
+
+def _resolver_directorio_corpus(base_dir: str) -> str:
+    for rel in (("media", "documents"), ("mockups",), ("src", "mockups")):
+        candidate = os.path.join(base_dir, *rel)
+        if os.path.exists(candidate) and (rel != ("media", "documents") or os.listdir(candidate)):
+            return candidate
+    return ""
+
+
 @router.get("/api/status")
-def get_status():
-    stats = repository.obtener_estadisticas_globales()
+def get_status(repo: RepoDep):
+    stats = repo.obtener_estadisticas_globales()
     return {
         "status": "online",
         "llm_model": settings.openrouter_model,
@@ -27,21 +41,21 @@ def get_status():
         "zero_cost_local_kbs": {
             "iso27701_nodes": knowledge_bridge.controls_count,
             "iso27701_edges": len(knowledge_bridge.engine.adj),
-            "anpd_cases": len(knowledge_bridge.sanciones)
+            "anpd_cases": len(knowledge_bridge.sanciones),
         },
         "empresa_database": {
             "archivos": stats["num_archivos"],
             "columnas_inventariadas": stats["num_activos"],
-            "hallazgos_activos": stats["num_hallazgos"]
-        }
+            "hallazgos_activos": stats["num_hallazgos"],
+        },
     }
 
 
 @router.get("/api/database-view")
-def get_database_view():
-    data = repository.obtener_vista_completa_base_datos()
+def get_database_view(repo: RepoDep):
+    data = repo.obtener_vista_completa_base_datos()
     hallazgos = data["hallazgos"]
-    
+
     total_uit = sum(h["multa_estimada_uit"] for h in hallazgos if h.get("estado") == "PENDIENTE")
     total_pen = sum(h["multa_estimada_pen"] for h in hallazgos if h.get("estado") == "PENDIENTE")
 
@@ -54,14 +68,14 @@ def get_database_view():
             "total_brechas": len(hallazgos),
             "brechas_criticas": len([h for h in hallazgos if h.get("nivel_riesgo") == "CRÍTICO"]),
             "multa_total_uit": round(total_uit, 1),
-            "multa_total_pen": round(total_pen, 2)
-        }
+            "multa_total_pen": round(total_pen, 2),
+        },
     }
 
 
 @router.post("/api/reset")
-def reset_database():
-    repository.resetear_base_de_datos()
+def reset_database(repo: RepoDep):
+    repo.resetear_base_de_datos()
     return {"mensaje": "Base de datos reiniciada a cero. Espacio listo para nueva empresa."}
 
 
@@ -70,7 +84,7 @@ def reanalyze_audit():
     hallazgos = audit_service.ejecutar_auditoria_completa()
     return {
         "mensaje": "Reanálisis de Privacidad completado (DSPM + Router O(1)).",
-        "total_brechas": len(hallazgos)
+        "total_brechas": len(hallazgos),
     }
 
 
@@ -88,23 +102,10 @@ def run_ai_document_inspector(archivo_id: int | None = Query(default=None)):
     }
 
 
-def obtener_base_dir() -> str:
-    p = os.path.abspath(__file__)
-    for _ in range(5):
-        p = os.path.dirname(p)
-    return p
-
-
 @router.post("/api/load-mockups")
 def load_mockups():
-    base_dir = obtener_base_dir()
-    mockups_dir = os.path.join(base_dir, "media", "documents")
-    if not os.path.exists(mockups_dir) or not os.listdir(mockups_dir):
-        mockups_dir = os.path.join(base_dir, "mockups")
-        if not os.path.exists(mockups_dir):
-            mockups_dir = os.path.join(base_dir, "src", "mockups")
-
-    if not os.path.exists(mockups_dir):
+    mockups_dir = _resolver_directorio_corpus(obtener_base_dir())
+    if not mockups_dir:
         raise HTTPException(status_code=404, detail="Directorio de documentos institucionales no encontrado.")
 
     procesados = []
@@ -126,9 +127,7 @@ def load_mockups():
         try:
             document_processor.procesar_archivo(fpath, f)
             procesados.append(f)
-        except Exception as e:
-            logger_err = str(e)
-            # Fallback legacy si document_processor reporta error
+        except Exception:
             ext = os.path.splitext(f)[1].lower()
             if ext == ".sql":
                 ingestion_service.procesar_sql(fpath, f)
@@ -141,7 +140,7 @@ def load_mockups():
     return {
         "mensaje": f"Se cargaron y auditaron {len(procesados)} documentos institucionales de la UNSA con éxito.",
         "archivos_procesados": procesados,
-        "total_brechas": len(hallazgos)
+        "total_brechas": len(hallazgos),
     }
 
 
@@ -151,16 +150,14 @@ def load_single_mockup(filename: str):
         raise HTTPException(status_code=400, detail="Nombre de archivo inválido.")
 
     base_dir = obtener_base_dir()
-    mockups_dir = os.path.join(base_dir, "media", "documents")
-    file_path = os.path.join(mockups_dir, filename)
-    if not os.path.exists(file_path):
-        mockups_dir = os.path.join(base_dir, "mockups")
-        file_path = os.path.join(mockups_dir, filename)
-        if not os.path.exists(file_path):
-            mockups_dir = os.path.join(base_dir, "src", "mockups")
-            file_path = os.path.join(mockups_dir, filename)
+    file_path = ""
+    for rel in (("media", "documents", filename), ("mockups", filename), ("src", "mockups", filename)):
+        cand = os.path.join(base_dir, *rel)
+        if os.path.exists(cand):
+            file_path = cand
+            break
 
-    if not os.path.exists(file_path):
+    if not file_path:
         raise HTTPException(status_code=404, detail=f"Documento {filename} no encontrado.")
 
     try:
@@ -173,5 +170,5 @@ def load_single_mockup(filename: str):
 
     return {
         "mensaje": f"Documento institucional '{filename}' ingresado al repositorio.",
-        "necesita_reanalisis": True
+        "necesita_reanalisis": True,
     }

@@ -5,9 +5,9 @@ import docx
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.api.routers import incidents as incidents_router
-from backend.app import app
-from backend.infrastructure.repository import repository
+from backend.api.main import app
+from backend.core.paths import MEDIA_DIR, get_writable_evidences_dir, get_writable_uploads_dir
+from backend.infrastructure.repositories import repository
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -33,15 +33,15 @@ def test_seeded_baseline_and_kpis():
     assert resp.status_code == 200
     data = resp.json()
 
-    assert data["total"] == 15
+    assert data["total"] == 36
     assert {inc["year"] for inc in data["incidents"]} == {2023, 2024, 2025, 2026}
 
     kpis = data["kpis"]
-    assert kpis["abiertos"] == 9
-    assert kpis["cerrados"] == 6
-    assert kpis["criticos_abiertos"] == 4
-    assert kpis["brechas_pii"] == 13
-    assert kpis["incidentes_tecnicos"] == 2
+    assert kpis["abiertos"] == 17
+    assert kpis["cerrados"] == 19
+    assert kpis["criticos_abiertos"] == 6
+    assert kpis["brechas_pii"] == 32
+    assert kpis["incidentes_tecnicos"] == 4
 
 
 def test_incidents_filters():
@@ -53,22 +53,22 @@ def test_incidents_filters():
 
     assert r_year.status_code == 200
     year_items = r_year.json()["incidents"]
-    assert len(year_items) == 3
+    assert len(year_items) == 6
     assert all(inc["year"] == 2024 for inc in year_items)
 
     assert r_open.status_code == 200
     open_items = r_open.json()["incidents"]
-    assert len(open_items) == 9
+    assert len(open_items) == 17
     assert all(inc["status"] in ("I", "E") for inc in open_items)
 
     assert r_sev.status_code == 200
     sev_items = r_sev.json()["incidents"]
-    assert len(sev_items) >= 4
+    assert len(sev_items) >= 6
     assert all(inc["severity"] == "C" for inc in sev_items)
 
     assert r_tech.status_code == 200
     tech_ids = {inc["id"] for inc in r_tech.json()["incidents"]}
-    assert tech_ids == {612, 615}
+    assert tech_ids == {612, 615, 618, 624}
 
 
 def test_catalogs_users_assets_and_iso27701_controls():
@@ -82,8 +82,8 @@ def test_catalogs_users_assets_and_iso27701_controls():
     assert len(r_users.json()["users"]) == 18
 
     assert r_assets.status_code == 200
-    assert r_assets.json()["total"] == 10
-    assert len(r_assets.json()["assets"]) == 10
+    assert r_assets.json()["total"] == 15
+    assert len(r_assets.json()["assets"]) == 15
 
     assert r_ctrl.status_code == 200
     ctrl_data = r_ctrl.json()
@@ -209,8 +209,8 @@ def test_upload_and_download_incident_attachment():
         if uploaded_rel:
             rel_sub = uploaded_rel[len("uploads_evidencias/"):] if uploaded_rel.startswith("uploads_evidencias/") else uploaded_rel
             for base_media in (
-                Path(incidents_router._get_writable_evidences_dir()),
-                Path(incidents_router.MEDIA_DIR),
+                get_writable_evidences_dir(),
+                MEDIA_DIR,
                 PROJECT_ROOT / "media",
             ):
                 candidate = base_media / rel_sub.lstrip("/\\")
@@ -367,37 +367,38 @@ def test_db_checkpoint_and_reset_demo_seed():
     with TestClient(app) as client:
         info0 = client.get("/api/db/info")
         assert info0.status_code == 200
-        assert info0.json()["incidents_count"] == 15
+        assert info0.json()["incidents_count"] == 36
 
-        # 1. Guardar checkpoint con 15 incidentes
+        # 1. Guardar checkpoint con 36 incidentes
         snap = client.post("/api/db/checkpoint")
         assert snap.status_code == 200
         assert snap.json()["info"]["has_checkpoint"] is True
 
-        # 2. Crear un incidente #16 de prueba
+        # 2. Crear un incidente #37 de prueba
         created = client.post(
             "/api/incidents",
             headers={"X-Actor-Id": "601"},
             json={"title": "Incidente temporal antes de restaurar snapshot", "severity": "B"},
         )
         assert created.status_code == 201
-        assert client.get("/api/db/info").json()["incidents_count"] == 16
+        assert client.get("/api/db/info").json()["incidents_count"] == 37
 
-        # 3. Restaurar checkpoint -> vuelve a 15 incidentes
+        # 3. Restaurar checkpoint -> vuelve a 36 incidentes
         restored = client.post("/api/db/restore-checkpoint")
         assert restored.status_code == 200
-        assert restored.json()["info"]["incidents_count"] == 15
+        assert restored.json()["info"]["incidents_count"] == 36
 
-        # 4. Reset demo seed -> vuelve al estado base canónico (15 incidentes)
+        # 4. Reset demo seed -> vuelve al estado base canónico (36 incidentes, 24 MC)
         reset_seed = client.post("/api/db/reset-demo-seed")
         assert reset_seed.status_code == 200
-        assert reset_seed.json()["info"]["incidents_count"] == 15
+        assert reset_seed.json()["info"]["incidents_count"] == 36
+        assert reset_seed.json()["info"]["corrective_actions_count"] == 24
 
 
 def test_legacy_sqlite_migrates_safely_on_init_db(tmp_path, monkeypatch):
     """Simula una BD SQLite antigua de VPS (solo 5 tablas DSPM) y verifica migración sin pérdida de datos."""
     import sqlite3
-    from backend.db import init_db
+    from backend.infrastructure.database import init_db
 
     legacy_db = tmp_path / "legacy_vps.db"
     conn = sqlite3.connect(legacy_db)
@@ -418,22 +419,22 @@ def test_legacy_sqlite_migrates_safely_on_init_db(tmp_path, monkeypatch):
     conn2 = sqlite3.connect(legacy_db)
     try:
         assert conn2.execute("SELECT COUNT(*) FROM archivos_cargados WHERE nombre_archivo='viejo_esquema.sql'").fetchone()[0] == 1
-        assert conn2.execute("SELECT COUNT(*) FROM core_incident").fetchone()[0] == 15
+        assert conn2.execute("SELECT COUNT(*) FROM core_incident").fetchone()[0] == 36
         assert conn2.execute("SELECT COUNT(*) FROM auth_user").fetchone()[0] == 18
-        assert conn2.execute("SELECT COUNT(*) FROM a6_corrective_action").fetchone()[0] == 10
+        assert conn2.execute("SELECT COUNT(*) FROM core_asset").fetchone()[0] == 15
+        assert conn2.execute("SELECT COUNT(*) FROM a6_corrective_action").fetchone()[0] == 24
     finally:
         conn2.close()
 
 
 def test_demo_files_draft_from_finding_ai_and_has_mc_filter(monkeypatch):
-    from backend.api.routers import files as files_router
-    from backend.infrastructure.llm_client import LLMResponse
+    from backend.infrastructure.clients.llm_client import LLMResponse, default_luna_client
 
     created_inc_id = None
     uploaded_names = ["demo_esquema_clinica_unsa.sql", "demo_politica_portal_unsa.txt"]
 
     monkeypatch.setattr(
-        incidents_router.default_luna_client,
+        default_luna_client,
         "generate",
         lambda **kwargs: LLMResponse(
             content=(
@@ -474,7 +475,7 @@ def test_demo_files_draft_from_finding_ai_and_has_mc_filter(monkeypatch):
             assert draft["assigned_to_id"] == 605
             assert draft["source_finding_id"] == r001["id"]
             assert draft["title"].startswith("Brecha IA:")
-            assert client.get("/api/db/info").json()["incidents_count"] == 15
+            assert client.get("/api/db/info").json()["incidents_count"] == 36
 
             confirm = client.post("/api/incidents", headers={"X-Actor-Id": "601"}, json=draft)
             assert confirm.status_code == 201
@@ -517,7 +518,7 @@ def test_demo_files_draft_from_finding_ai_and_has_mc_filter(monkeypatch):
             _cleanup_created_incident(created_inc_id)
         for name in uploaded_names:
             for base_up in (
-                Path(files_router._get_writable_uploads_dir()),
+                get_writable_uploads_dir(),
                 PROJECT_ROOT / "media" / "uploads",
             ):
                 p = base_up / name

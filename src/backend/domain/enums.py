@@ -1,5 +1,5 @@
 """
-Enumeraciones de Dominio (Domain Enums).
+Enumeraciones canónicas de Dominio (Domain Enums).
 Sin dependencias externas ni de infraestructura.
 """
 
@@ -8,10 +8,16 @@ from enum import Enum
 
 class CategoriaDatoLPDP(str, Enum):
     DATOS_SALUD = "DATOS_SALUD"
-    CREDENCIALES_ACCESO = "CREDENCIALES_ACCESO"
+    DATOS_BIOMETRICOS = "DATOS_BIOMETRICOS"
+    DATOS_ECONOMICOS = "DATOS_ECONOMICOS"
     DATOS_FINANCIEROS = "DATOS_FINANCIEROS"
+    DATOS_IDEOLOGIA_RELIGION = "DATOS_IDEOLOGIA_RELIGION"
+    DATOS_VIDA_SEXUAL = "DATOS_VIDA_SEXUAL"
+    DATOS_ORIGEN_RACIAL = "DATOS_ORIGEN_RACIAL"
+    CREDENCIALES_ACCESO = "CREDENCIALES_ACCESO"
     DATOS_IDENTIFICACION = "DATOS_IDENTIFICACION"
     DATOS_GENERALES = "DATOS_GENERALES"
+    DATOS_COMUNES = "DATOS_COMUNES"
     NO_SENSIBLE = "NO_SENSIBLE"
 
 
@@ -37,6 +43,7 @@ class TipoHallazgo(str, Enum):
 class TipoArchivo(str, Enum):
     SQL = "SQL"
     PDF = "PDF"
+    DOCX = "DOCX"
     MARKDOWN = "MARKDOWN"
     TEXTO = "TEXTO"
     OTRO = "OTRO"

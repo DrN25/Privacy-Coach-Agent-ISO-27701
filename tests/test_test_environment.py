@@ -26,7 +26,7 @@ import sqlite3
 
 namespace = runpy.run_path('tests/conftest.py')
 from backend.core.config import settings
-from backend.db import DB_PATH
+from backend.infrastructure.database import DB_PATH
 
 assert settings.environment == 'development'
 assert settings.app_username == 'test-user'

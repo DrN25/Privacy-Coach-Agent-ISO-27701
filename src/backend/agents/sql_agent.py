@@ -12,10 +12,12 @@ from typing import Any, Dict, List, Optional, Tuple
 import sqlglot
 from sqlglot import exp
 
+from contextlib import closing
 from .state import AuditState
-from ..db import DEFAULT_DB_PATH
-from ..infrastructure.llm_client import default_luna_client
-from ..infrastructure.repository import repository
+from ..core.paths import get_active_db_path
+from ..infrastructure.clients.llm_client import default_luna_client
+from ..infrastructure.database import attach_sqlite_schemas
+from ..infrastructure.repositories import repository
 
 logger = logging.getLogger("pims.sql_agent")
 
@@ -38,6 +40,108 @@ ALLOWED_TABLES = {
     "archivos_cargados",
     "inventario_activos_datos",
     "clausulas_documentales",
+    "schema_migrations",
+}
+
+NORMATIVA_TABLES = {
+    "iso27701_controls",
+    "iso29100_principles",
+    "control_principle_edges",
+    "ley29733_articles",
+    "anpd_sanctions",
+    "dspm_rules_catalog",
+    "iso27701_controls_fts",
+    "anpd_sanctions_fts",
+    "schema_metadata",
+}
+
+UNSA_INFO_TABLES = {
+    "auth_group",
+    "auth_group_permissions",
+    "auth_permission",
+    "auth_user",
+    "auth_user_groups",
+    "auth_user_user_permissions",
+    "core_annexacontrol",
+    "core_appraisalrange",
+    "core_arcoattachment",
+    "core_arcohistory",
+    "core_arcorequest",
+    "core_asset",
+    "core_audit",
+    "core_auditactionplan",
+    "core_auditchecklistitem",
+    "core_auditfinding",
+    "core_certificate",
+    "core_consent",
+    "core_consenthistory",
+    "core_dashboardsnapshot",
+    "core_dashboardtarget",
+    "core_document",
+    "core_document_gap_requirements",
+    "core_document_related_documents",
+    "core_documentversion",
+    "core_evaluationmatrix",
+    "core_gapannexaassessment",
+    "core_gaprequirement",
+    "core_incident",
+    "core_incidentaction",
+    "core_incidentattachment",
+    "core_incidenthistory",
+    "core_incidentrecipient",
+    "core_matrixlevel",
+    "core_personaldataimpactassessment",
+    "core_personaldataoperation",
+    "core_process",
+    "core_riskcontrol",
+    "core_riskcontrol_annex_a_controls",
+    "core_riskevaluation",
+    "core_riskevaluationasset",
+    "core_riskperiod",
+    "core_riskrange",
+    "core_risktreatment",
+    "core_risktreatmentactivity",
+    "core_roleprofile",
+    "core_securitylog",
+    "core_systemcatalog",
+    "core_systemcatalogitem",
+    "core_systemsettings",
+    "core_training",
+    "core_trainingassignment",
+    "core_trainingexamattempt",
+    "core_trainingquestion",
+    "core_trainingquestionoption",
+    "core_userprofile",
+    "django_content_type",
+    "django_migrations",
+    "migration_metadata",
+}
+
+PLATAFORMA_TABLES = {
+    "auth_group",
+    "auth_group_permissions",
+    "auth_permission",
+    "auth_user",
+    "auth_user_groups",
+    "auth_user_user_permissions",
+    "customer_client",
+    "customer_domain",
+    "customer_license",
+    "customer_platformaisettings",
+    "customer_platformlog",
+    "django_admin_log",
+    "django_content_type",
+    "django_migrations",
+    "django_session",
+    "migration_metadata",
+}
+
+SCHEMA_ALLOWLISTS = {
+    "": ALLOWED_TABLES,
+    "main": ALLOWED_TABLES,
+    "normativa": NORMATIVA_TABLES,
+    "unsa_info": UNSA_INFO_TABLES,
+    "plataforma": PLATAFORMA_TABLES,
 }
 
 FORBIDDEN_EXPR_TYPES = (
@@ -74,6 +178,15 @@ SCHEMA_GROUNDING = """ESQUEMA RELACIONAL AUTORIZADO (SOLO LECTURA - SQLITE / POS
 10. auth_user (id, username, first_name, last_name, email, is_active) -- PROHIBIDO seleccionar password o usar auth_user.*
 11. core_userprofile (id, user_id, area, position)
 12. hallazgos_dspm (id, codigo_regla, titulo, nivel_riesgo, elemento_afectado, origen_archivo, control_iso27701, multa_estimada_uit, estado)
+
+ESQUEMAS ADJUNTOS DISPONIBLES (SQLite ATTACH, SOLO LECTURA):
+- normativa.iso27701_controls (id, table_ref, role, category, title, annex_b_guidance)
+- normativa.iso29100_principles (id, name, description, ley_29733_principle)
+- normativa.ley29733_articles (id, articulo, titulo, texto)
+- normativa.anpd_sanctions (id, entidad, sector, resolucion_principal, multa_total_uit)
+- normativa.dspm_rules_catalog (codigo, titulo, nivel_riesgo, control_iso27701, multa_estimada_uit)
+- unsa_info.* (esquema completo migrado de PG demo.*: core_personaldataoperation, core_personaldataimpactassessment, core_riskevaluation, core_gapannexaassessment, core_arcorequest, core_audit, core_document, core_training, core_systemcatalogitem)
+- plataforma.* (esquema migrado de PG public.*: customer_client, customer_domain, customer_license)
 """
 
 
@@ -116,12 +229,27 @@ def validate_and_transpile_sql(sql_raw: str, dialect: str = "sqlite") -> str:
     for tbl in stmt.find_all(exp.Table):
         schema_name = (tbl.db or "").strip().lower()
         table_name = (tbl.name or "").strip().lower()
-        if schema_name and schema_name != "demo":
-            raise ValueError(f"Esquema no autorizado: {schema_name}")
         if schema_name == "demo":
-            tbl.set("db", None)
-        if table_name not in ALLOWED_TABLES and table_name not in cte_names:
-            raise ValueError(f"Tabla no autorizada en consulta: {table_name}")
+            if table_name in ALLOWED_TABLES:
+                tbl.set("db", None)
+                schema_name = ""
+            elif table_name in UNSA_INFO_TABLES:
+                tbl.set("db", exp.to_identifier("unsa_info"))
+                schema_name = "unsa_info"
+            else:
+                raise ValueError(f"Tabla no autorizada en esquema demo: {table_name}")
+        elif schema_name == "public":
+            if table_name in PLATAFORMA_TABLES:
+                tbl.set("db", exp.to_identifier("plataforma"))
+                schema_name = "plataforma"
+            else:
+                raise ValueError(f"Tabla no autorizada en esquema public: {table_name}")
+
+        if schema_name not in SCHEMA_ALLOWLISTS:
+            raise ValueError(f"Esquema no autorizado: {schema_name}")
+        allowed_for_schema = SCHEMA_ALLOWLISTS[schema_name]
+        if table_name not in allowed_for_schema and not (schema_name == "" and table_name in cte_names):
+            raise ValueError(f"Tabla no autorizada en consulta: {schema_name + '.' if schema_name else ''}{table_name}")
 
     for col in stmt.find_all(exp.Column):
         if (col.name or "").strip().lower() == "password":
@@ -149,13 +277,16 @@ def validate_and_transpile_sql(sql_raw: str, dialect: str = "sqlite") -> str:
 
 
 def execute_readonly_sql(safe_sql: str) -> List[Dict[str, Any]]:
-    """Ejecuta una consulta ya validada abriendo SQLite en modo estrictamente solo lectura."""
-    repository._pims_conn().close()
-    db_path = os.path.abspath(os.getenv("DATABASE_PATH", DEFAULT_DB_PATH))
+    """Ejecuta una consulta ya validada abriendo SQLite en modo estrictamente solo lectura multi-esquema."""
+    with closing(repository._pims_conn()):
+        pass
+    db_path = get_active_db_path()
     conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
     conn.row_factory = sqlite3.Row
     try:
+        conn.execute("PRAGMA busy_timeout = 5000;")
         conn.execute("PRAGMA query_only = ON;")
+        attach_sqlite_schemas(conn, db_path, read_only=True)
         rows = conn.execute(safe_sql).fetchall()
         return [dict(r) for r in rows]
     finally:

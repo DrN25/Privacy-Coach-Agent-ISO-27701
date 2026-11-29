@@ -10,8 +10,8 @@ import pymupdf as fitz
 import sqlglot
 from sqlglot import exp
 
-from ..infrastructure.repository import repository
-from ..profiler import perfilar_columna
+from ..domain.lpdp_profiler import perfilar_columna
+from ..infrastructure.repositories import repository
 
 
 class IngestionService:

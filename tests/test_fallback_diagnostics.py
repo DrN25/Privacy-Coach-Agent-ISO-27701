@@ -2,8 +2,8 @@ import httpx
 
 from backend.agents.dspm_agent import _resolver_codigo_auditoria
 from backend.agents.profiler_agent import nodo_profiler_agent
-from backend.infrastructure.repository import repository
-from backend.infrastructure.unsa_a2a_client import UNSAA2AClient
+from backend.infrastructure.clients.unsa_a2a_client import UNSAA2AClient
+from backend.infrastructure.repositories import repository
 
 
 def test_repository_failure_is_reported_and_agents_keep_fallback(monkeypatch, caplog):

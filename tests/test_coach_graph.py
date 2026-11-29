@@ -8,7 +8,7 @@ from backend.agents.normative_agent import nodo_normative_agent
 from backend.agents.coach_agent import nodo_coach_agent
 from backend.agents.reflection import nodo_reflection, ruta_condicional_reflexion
 from backend.agents.graph import compilar_grafo_auditoria, ejecutar_flujo_multiagente
-from backend.infrastructure.llm_client import LLMResponse
+from backend.infrastructure.clients.llm_client import LLMResponse
 
 
 def test_supervisor_routes_intentions():

@@ -10,7 +10,7 @@ import re
 from typing import Dict, Any, Optional
 from .state import AuditState
 from ..core.rules_catalog import resolver_regla_con_fallback, CATALOGO_REGLAS, obtener_regla
-from ..infrastructure.repository import repository
+from ..infrastructure.repositories import repository
 
 logger = logging.getLogger(__name__)
 

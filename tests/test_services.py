@@ -1,6 +1,6 @@
 from backend.services.export_service import export_service
 from backend.services.audit_service import audit_service
-from backend.infrastructure.repository import repository
+from backend.infrastructure.repositories import repository
 
 
 def test_export_service_generates_markdown_report():

@@ -17,7 +17,7 @@ load_dotenv(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path
 DEFAULT_DB_PATH = os.path.join(
     os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
     "data",
-    "empresa_conocimiento.db"
+    "unsa_pims.db"
 )
 
 
@@ -32,7 +32,7 @@ class Settings(BaseSettings):
     openrouter_url: str = Field(default="https://openrouter.ai/api/v1/chat/completions", alias="OPENROUTER_URL")
     openrouter_model: str = Field(default="openai/gpt-6-luna", alias="OPENROUTER_MODEL")
 
-    # Base de Datos SQLite (Fallback)
+    # Base de Datos SQLite Multi-Esquema (main=unsa_pims.db + normativa + unsa_info + plataforma)
     database_path: str = Field(default=DEFAULT_DB_PATH, alias="DATABASE_PATH")
 
     # Base de Datos PostgreSQL Institucional (unsa_pims_db)

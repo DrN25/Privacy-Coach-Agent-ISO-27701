@@ -1,6 +1,6 @@
 from fastapi.testclient import TestClient
 
-from backend.app import app
+from backend.api.main import app
 
 
 def test_demo_end_to_end_and_normative_subgraph():
@@ -32,7 +32,7 @@ def test_chat_injects_normative_context_without_real_llm(monkeypatch):
             "mode": "openrouter",
         }
 
-    monkeypatch.setattr("backend.app.dialogar_coach", fake_coach)
+    monkeypatch.setattr("backend.agents.coach_agent.dialogar_coach", fake_coach)
 
     with TestClient(app) as client:
         client.post("/api/reset")

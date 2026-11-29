@@ -11,9 +11,9 @@ from datetime import datetime
 from typing import Any, Dict, List, Optional
 
 from ..core.rules_catalog import VALOR_UIT_PEN
-from ..infrastructure.llm_client import default_luna_client
-from ..infrastructure.repository import repository
-from ..knowledge_bridge import knowledge_bridge
+from ..infrastructure.clients.llm_client import default_luna_client
+from ..infrastructure.knowledge import knowledge_bridge
+from ..infrastructure.repositories import repository
 
 logger = logging.getLogger("pims.doc_inspector_agent")
 

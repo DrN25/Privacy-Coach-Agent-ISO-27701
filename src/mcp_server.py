@@ -19,13 +19,13 @@ except ImportError:
     class MCPServer(FastMCP):
         pass
 
-from backend.db import get_db_connection, init_db
-from backend.dspm_engine import ejecutar_auditoria_dspm
-from backend.ingestion import procesar_archivo_documento, procesar_archivo_sql
-from backend.knowledge_bridge import knowledge_bridge
-from backend.profiler import perfilar_columna
-from backend.coach_agent import dialogar_coach
-from backend.router import ROUTER_MAP
+from backend.agents.coach_agent import dialogar_coach
+from backend.core.rules_catalog import CATALOGO_REGLAS
+from backend.domain import perfilar_columna
+from backend.infrastructure.database import get_db_connection, init_db
+from backend.infrastructure.knowledge import knowledge_bridge
+from backend.services.audit_service import ejecutar_auditoria_dspm
+from backend.services.ingestion_service import procesar_archivo_documento, procesar_archivo_sql
 
 
 app = MCPServer("privacy-dspm")
@@ -241,7 +241,7 @@ def get_rules_catalog() -> str:
     """Catalog of deterministic DSPM rules R-001 through R-007."""
     return json.dumps({code: {"titulo": data["titulo"], "control": data["control_iso27701"],
                               "severidad": data["nivel_riesgo"], "multa_uit": data["multa_estimada_uit"]}
-                      for code, data in ROUTER_MAP.items()},
+                      for code, data in CATALOGO_REGLAS.items()},
                       indent=2, ensure_ascii=False)
 
 

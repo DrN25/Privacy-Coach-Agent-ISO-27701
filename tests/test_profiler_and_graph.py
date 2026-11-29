@@ -1,5 +1,5 @@
-from backend.graph_engine import PIMSGraphEngine
-from backend.profiler import CategoriaDatoLPDP, perfilar_columna
+from backend.domain import CategoriaDatoLPDP, perfilar_columna
+from backend.infrastructure.knowledge import PIMSGraphEngine
 
 
 def test_profiler_classifies_sensitive_columns():

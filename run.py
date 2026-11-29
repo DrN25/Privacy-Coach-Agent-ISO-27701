@@ -17,5 +17,5 @@ for path in [BASE_DIR, SRC_DIR]:
 import uvicorn
 
 if __name__ == "__main__":
-    print(f"[*] Iniciando Servidor PIMS UNSA en http://127.0.0.1:8000 ...")
-    uvicorn.run("src.backend.app:app", host="127.0.0.1", port=8000, reload=True)
+    print("[*] Iniciando Servidor PIMS UNSA en http://127.0.0.1:8000 ...")
+    uvicorn.run("backend.api.main:app", host="127.0.0.1", port=8000, reload=True, reload_dirs=[SRC_DIR])

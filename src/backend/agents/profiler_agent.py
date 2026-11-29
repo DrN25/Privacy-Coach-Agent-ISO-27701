@@ -6,8 +6,8 @@ Clasifica columnas y tipos de datos conforme a categorías de sensibilidad de la
 import logging
 from typing import Dict, Any, List
 from .state import AuditState
-from ..profiler import perfilar_columna
-from ..infrastructure.repository import repository
+from ..domain.lpdp_profiler import perfilar_columna
+from ..infrastructure.repositories import repository
 
 logger = logging.getLogger(__name__)
 

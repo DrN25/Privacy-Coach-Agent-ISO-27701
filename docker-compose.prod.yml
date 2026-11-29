@@ -12,7 +12,7 @@ services:
     environment:
       ENVIRONMENT: production
       PORT: 8000
-      DATABASE_PATH: /var/data/empresa_conocimiento.db
+      DATABASE_PATH: /var/data/unsa_pims.db
     ports:
       - "0.0.0.0:8000:8000"
     volumes:

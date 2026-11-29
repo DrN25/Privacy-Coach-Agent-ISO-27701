@@ -5,7 +5,7 @@ institucionales de la UNSA (PDFs auténticos, esquemas SQL y directivas).
 
 import pytest
 from fastapi.testclient import TestClient
-from src.backend.app import app
+from backend.api.main import app
 
 
 @pytest.fixture
