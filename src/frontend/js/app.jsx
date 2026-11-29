@@ -1,6 +1,6 @@
 // ==============================================================================
-// App Shell — Agente 6: Sistema de Gestión de Incidentes, Brechas PII y MC 10.2
-// Barra lateral izquierda fija (5 módulos + Asistente IA persistente + Operador)
+// App Shell — Plataforma de Auditoría y Gestión de Privacidad (UNSA)
+// Arquitectura Framed Sheet · Navegación Lateral Estandarizada + Consultor IA
 // ==============================================================================
 
 const { useState, useEffect, useCallback, useRef } = React;
@@ -36,7 +36,7 @@ function App() {
     window.PIMS_API.setActorId(parsed);
   };
 
-  // Datos compartidos
+  // Estado compartido
   const [incidents, setIncidents] = useState([]);
   const [kpis, setKpis] = useState({});
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
@@ -50,7 +50,7 @@ function App() {
   const [controls, setControls] = useState([]);
   const [documents, setDocuments] = useState([]);
 
-  // Modales y Drawer
+  // Modales y panel asistente
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [createModalPrefill, setCreateModalPrefill] = useState({ data: null, meta: null });
   const [inspectorRefreshKey, setInspectorRefreshKey] = useState(0);
@@ -213,11 +213,11 @@ function App() {
   };
 
   const navItems = [
-    { id: 'incidentes', label: 'Incidentes y Brechas', tag: 'A.3.12' },
-    { id: 'medidas', label: 'Medidas Correctivas', tag: 'Cl. 10.2' },
-    { id: 'inspector', label: 'Inspector SQL / PDF', tag: 'DSPM' },
-    { id: 'controles', label: 'Controles ISO y Docs', tag: '78 • UNSA' },
-    { id: 'directorios', label: 'Responsables y Activos', tag: 'PIMS' },
+    { id: 'incidentes', label: 'Incidentes y brechas', icon: 'ShieldAlert', badge: kpis?.abiertos || null },
+    { id: 'medidas', label: 'Medidas correctivas', icon: 'ClipboardCheck', badge: kpis?.mc_pendientes || null },
+    { id: 'inspector', label: 'Análisis documental', icon: 'FileSearch', badge: null },
+    { id: 'controles', label: 'Normativa y plantillas', icon: 'BookOpen', badge: null },
+    { id: 'directorios', label: 'Organización y ajustes', icon: 'Building2', badge: null },
   ];
 
   const themeOptions = [
@@ -228,80 +228,116 @@ function App() {
   ];
 
   return (
-    <div className="min-h-screen flex bg-surface-ground text-ink-primary font-sans">
-      {/* Sidebar Fija Izquierda */}
-      <aside className={`${mobileMenuOpen ? 'fixed inset-y-0 left-0 z-40 flex' : 'hidden lg:flex'} w-64 shrink-0 flex-col bg-surface-sidebar border-r border-surface-border lg:sticky lg:top-0 lg:h-screen`}>
-        {/* Marca UNSA */}
-        <div className="p-4 app-header border-b border-white/15 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded bg-white/15 text-white font-serif font-bold text-sm flex items-center justify-center border border-white/25">
-              U
-            </div>
-            <div>
-              <div className="font-serif font-bold text-xs text-white leading-tight">UNSA • PIMS Agente 6</div>
-              <div className="text-[10px] font-mono text-white/80">ISO/IEC 27701:2025</div>
+    <div className="min-h-screen flex flex-col lg:flex-row bg-surface-ground text-ink-primary font-sans">
+      {/* Navegación Lateral Izquierda */}
+      <aside className={`${mobileMenuOpen ? 'fixed inset-0 z-40 flex' : 'hidden lg:flex'} w-full lg:w-[268px] shrink-0 flex-col bg-surface-sidebar px-5 py-4 lg:sticky lg:top-0 lg:h-screen`}>
+        {/* Identidad Institucional */}
+        <div className="flex items-center justify-between gap-2 pb-4 mb-2 border-b border-surface-border">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <window.UnsaMark size={30} />
+            <div className="min-w-0">
+              <div className="font-semibold text-[13.5px] text-ink-primary leading-tight truncate">
+                Gestión de Privacidad
+              </div>
+              <div className="text-xs text-ink-muted leading-tight truncate">
+                Auditoría UNSA
+              </div>
             </div>
           </div>
-          <button onClick={() => setMobileMenuOpen(false)} className="lg:hidden text-white text-xs">✕</button>
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(false)}
+            aria-label="Cerrar menú"
+            className="lg:hidden p-1.5 rounded-md text-ink-muted hover:text-ink-primary hover:bg-surface-elevated cursor-pointer"
+          >
+            <window.Icon name="X" size={16} />
+          </button>
         </div>
 
-        {/* Navegación 5 Módulos */}
-        <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
+        {/* Módulos principales */}
+        <nav aria-label="Navegación principal" className="flex-1 space-y-1 overflow-y-auto py-1">
           {navItems.map((item) => {
             const active = activeModule === item.id;
             return (
               <button
                 key={item.id}
+                type="button"
+                aria-current={active ? 'page' : undefined}
                 onClick={() => {
                   setActiveModule(item.id);
                   setMobileMenuOpen(false);
                 }}
-                className={`w-full px-3 py-2 rounded text-left text-xs flex items-center justify-between transition-colors cursor-pointer ${active
-                  ? 'bg-[var(--unsa-primary)] text-white font-semibold shadow-xs'
-                  : 'text-ink-primary hover:bg-surface-elevated'
-                  }`}
+                className={`w-full h-9 px-3 rounded-lg text-left text-[13px] flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-[var(--active-nav-bg)] text-ink-primary font-semibold'
+                    : 'text-ink-secondary hover:bg-surface-elevated hover:text-ink-primary'
+                }`}
               >
-                <span>{item.label}</span>
-                <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${active ? 'bg-white/20 text-white' : 'bg-surface-card text-ink-muted border border-surface-border'}`}>
-                  {item.tag}
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <window.Icon
+                    name={item.icon}
+                    size={16}
+                    className={active ? 'text-[var(--unsa-primary)]' : 'text-ink-muted'}
+                  />
+                  <span className="truncate">{item.label}</span>
                 </span>
+                {item.badge !== null && item.badge > 0 && (
+                  <span
+                    className={`tabular-nums text-[11px] font-medium px-1.5 py-0.5 rounded-md ${
+                      active
+                        ? 'bg-surface-card text-ink-primary border border-surface-border'
+                        : 'text-ink-muted'
+                    }`}
+                  >
+                    {item.badge}
+                  </span>
+                )}
               </button>
             );
           })}
 
-          {/* Botón Persistente Asistente IA desde cualquier módulo */}
-          <div className="pt-3 mt-3 border-t border-surface-border">
+          {/* Acceso al Consultor Normativo */}
+          <div className="pt-4 mt-4 border-t border-surface-border">
             <button
-              onClick={() => setChatDrawerOpen((o) => !o)}
-              className="w-full px-3 py-2.5 rounded border border-[var(--unsa-primary)] bg-surface-card hover:bg-surface-elevated text-ink-primary text-xs font-semibold flex items-center justify-between cursor-pointer shadow-2xs"
+              type="button"
+              onClick={() => {
+                setChatDrawerOpen((o) => !o);
+                setMobileMenuOpen(false);
+              }}
+              className="w-full h-9 px-3 rounded-lg border border-surface-control bg-surface-card hover:bg-surface-elevated text-ink-primary text-[13px] font-medium flex items-center justify-between gap-2 transition-colors cursor-pointer"
             >
-              <span className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-                <span>Asistente IA PIMS</span>
+              <span className="flex items-center gap-2.5 min-w-0">
+                <window.Icon name="MessageSquareText" size={16} className="text-[var(--unsa-primary)]" />
+                <span className="truncate">Consultor de auditoría</span>
               </span>
-              <span className="text-[10px] font-mono text-ink-muted">SQL • ISO</span>
+              <window.Icon name="ChevronRight" size={14} className="text-ink-muted" />
             </button>
             {selectedIncident && (
-              <div className="mt-1.5 px-2 text-[10px] font-mono text-ink-muted truncate">
-                Contexto: {selectedIncident.incident_code}
+              <div className="mt-2 px-1 text-xs text-ink-muted truncate">
+                Caso activo:{' '}
+                <span className="font-mono text-ink-secondary font-medium">
+                  {selectedIncident.incident_code}
+                </span>
               </div>
             )}
           </div>
         </nav>
 
-        {/* Tema + Usuario en Sesión (Mock) */}
-        <div className="p-3 border-t border-surface-border space-y-3 bg-surface-card/40 text-xs">
+        {/* Apariencia y perfil activo */}
+        <div className="pt-4 mt-auto border-t border-surface-border space-y-3">
           <div>
-            <div className="text-[10px] font-mono uppercase text-ink-muted mb-1">Paleta Institucional</div>
+            <div className="text-xs font-medium text-ink-muted mb-1.5">Apariencia</div>
             <div className="grid grid-cols-4 gap-1">
               {themeOptions.map((t) => (
                 <button
                   key={t.id}
+                  type="button"
                   onClick={() => setTheme(t.id)}
-                  className={`py-1 rounded border text-[10px] font-mono cursor-pointer ${theme === t.id
-                    ? 'bg-[var(--unsa-primary)] text-white border-[var(--unsa-primary)] font-bold'
-                    : 'bg-surface-card text-ink-secondary border-surface-border'
-                    }`}
+                  className={`h-7 rounded-md border text-[11px] font-medium transition-colors cursor-pointer ${
+                    theme === t.id
+                      ? 'bg-[var(--unsa-primary)] text-white border-[var(--unsa-primary)] font-semibold'
+                      : 'bg-surface-card text-ink-secondary border-surface-border hover:text-ink-primary'
+                  }`}
                 >
                   {t.label}
                 </button>
@@ -310,13 +346,14 @@ function App() {
           </div>
 
           <div>
-            <label className="block text-[10px] font-mono uppercase text-ink-muted mb-1">
-              Usuario en sesión (Mock)
+            <label htmlFor="actor-select" className="block text-xs font-medium text-ink-muted mb-1.5">
+              Auditor en sesión
             </label>
             <select
+              id="actor-select"
               value={actorId}
               onChange={(e) => handleSelectActor(e.target.value)}
-              className="w-full px-2 py-1.5 rounded border border-surface-border bg-surface-card text-[11px] text-ink-primary"
+              className="w-full h-8 px-2.5 rounded-md border border-surface-control bg-surface-card text-xs text-ink-primary"
             >
               {users.map((u) => (
                 <option key={u.id} value={u.id}>
@@ -328,18 +365,35 @@ function App() {
         </div>
       </aside>
 
-      {/* Contenido Principal */}
-      <div className="flex-1 flex flex-col min-w-0">
-        {/* Barra Móvil */}
-        <div className="lg:hidden h-12 app-header px-4 flex items-center justify-between">
-          <button onClick={() => setMobileMenuOpen(true)} className="text-white text-sm font-mono">☰ Menú</button>
-          <span className="font-serif font-bold text-xs text-white">UNSA • PIMS Agente 6</span>
-          <button onClick={() => setChatDrawerOpen(true)} className="px-2 py-1 rounded bg-white/15 text-white text-xs font-mono">
-            IA SQL
-          </button>
+      {/* Cabecera móvil */}
+      <div className="lg:hidden h-12 app-header px-4 flex items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen(true)}
+          aria-label="Abrir menú"
+          className="inline-flex items-center gap-2 text-ink-primary text-xs font-medium cursor-pointer"
+        >
+          <window.Icon name="Menu" size={18} />
+          <span>Menú</span>
+        </button>
+        <div className="flex items-center gap-2 min-w-0">
+          <window.UnsaMark size={22} />
+          <span className="font-semibold text-xs text-ink-primary truncate">Gestión de Privacidad</span>
         </div>
+        <button
+          type="button"
+          onClick={() => setChatDrawerOpen(true)}
+          aria-label="Abrir consultor de auditoría"
+          className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border border-surface-control bg-surface-card text-ink-primary text-xs font-medium cursor-pointer"
+        >
+          <window.Icon name="MessageSquareText" size={14} className="text-[var(--unsa-primary)]" />
+          <span>Consultor</span>
+        </button>
+      </div>
 
-        <main className="flex-1 overflow-y-auto">
+      {/* Superficie Principal (Framed Sheet) */}
+      <div className="flex-1 min-w-0 p-2 lg:pl-0">
+        <main className="bg-surface-card border border-surface-border rounded-2xl min-h-[calc(100vh-1rem)] p-4 sm:p-6">
           {activeModule === 'incidentes' && (
             <window.IncidentsView
               incidents={incidents}
@@ -440,7 +494,7 @@ function App() {
         </main>
       </div>
 
-      {/* Chat Persistente */}
+      {/* Consultor Lateral */}
       <window.ChatDrawer
         open={chatDrawerOpen}
         onClose={() => setChatDrawerOpen(false)}
@@ -453,7 +507,7 @@ function App() {
         chatLoading={chatLoading}
       />
 
-      {/* Modal Creación 3 pasos (Nuevo / Promovido DSPM + IA) */}
+      {/* Modal Creación 3 pasos */}
       <window.IncidentCreateModal
         open={createModalOpen}
         onClose={() => {
@@ -481,26 +535,36 @@ function App() {
 
       {/* Modal Referencia Normativa */}
       {legalModal.open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-xs" style={{ backgroundColor: 'var(--modal-overlay)' }}>
-          <div className="bg-surface-card border border-surface-border rounded max-w-2xl w-full max-h-[80vh] flex flex-col shadow-2xl overflow-hidden">
-            <div className="p-4 border-b border-surface-border bg-surface-sidebar flex items-center justify-between">
-              <div className="font-serif font-bold text-sm text-ink-primary">
-                {legalModal.data?.titulo || 'Referencia Normativa'}
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ backgroundColor: 'var(--modal-overlay)' }}>
+          <div className="bg-surface-card border border-surface-border rounded-xl max-w-2xl w-full max-h-[82vh] flex flex-col shadow-xl overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-surface-border bg-surface-sidebar flex items-center justify-between gap-3">
+              <div className="font-semibold text-sm text-ink-primary flex items-center gap-2">
+                <window.Icon name="Scale" size={16} className="text-[var(--unsa-primary)]" />
+                <span>{legalModal.data?.titulo || 'Referencia normativa'}</span>
               </div>
-              <button onClick={() => setLegalModal({ open: false, loading: false, tipo: '', data: null })} className="text-ink-muted hover:text-ink-primary">✕</button>
+              <button
+                type="button"
+                aria-label="Cerrar referencia normativa"
+                onClick={() => setLegalModal({ open: false, loading: false, tipo: '', data: null })}
+                className="p-1.5 rounded-md text-ink-muted hover:text-ink-primary hover:bg-surface-elevated cursor-pointer"
+              >
+                <window.Icon name="X" size={16} />
+              </button>
             </div>
             <div className="p-5 flex-1 overflow-y-auto space-y-3 text-xs leading-relaxed">
               {legalModal.loading ? (
-                <div className="text-center font-mono text-ink-muted py-6">Cargando...</div>
+                <div className="text-center text-ink-muted py-6">Cargando referencia normativa...</div>
               ) : (
                 <>
                   {legalModal.data?.data?.annex_b_guidance && (
-                    <div className="p-3 rounded bg-surface-ground border border-surface-border">
-                      <div className="font-mono text-[11px] font-bold text-ink-muted uppercase mb-1">Guía Anexo B (ISO/IEC 27701:2025)</div>
-                      <p className="text-ink-primary">{legalModal.data.data.annex_b_guidance}</p>
+                    <div className="p-3.5 rounded-lg bg-surface-ground border border-surface-border">
+                      <div className="text-xs font-semibold text-ink-primary mb-1">
+                        Directriz ISO/IEC 27701:2025
+                      </div>
+                      <p className="text-ink-secondary">{legalModal.data.data.annex_b_guidance}</p>
                     </div>
                   )}
-                  <div className="p-3 rounded bg-amber-50 border border-amber-200 text-amber-950 whitespace-pre-line">
+                  <div className="p-3.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-950 whitespace-pre-line">
                     {legalModal.data?.texto_oficial || legalModal.data?.descripcion}
                   </div>
                 </>
@@ -512,17 +576,25 @@ function App() {
 
       {/* Modal Inspección Documental */}
       {inspectDocModal.open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-xs" style={{ backgroundColor: 'var(--modal-overlay)' }}>
-          <div className="bg-surface-card border border-surface-border rounded max-w-3xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
-            <div className="p-4 border-b border-surface-border bg-surface-sidebar flex items-center justify-between">
-              <div className="font-serif font-bold text-sm text-ink-primary">
-                {inspectDocModal.data?.archivo?.nombre_archivo || 'Inspección de Documento'}
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ backgroundColor: 'var(--modal-overlay)' }}>
+          <div className="bg-surface-card border border-surface-border rounded-xl max-w-3xl w-full max-h-[85vh] flex flex-col shadow-xl overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-surface-border bg-surface-sidebar flex items-center justify-between gap-3">
+              <div className="font-semibold text-sm text-ink-primary flex items-center gap-2 min-w-0">
+                <window.Icon name="FileText" size={16} className="text-[var(--unsa-primary)]" />
+                <span className="truncate">{inspectDocModal.data?.archivo?.nombre_archivo || 'Detalle documental'}</span>
               </div>
-              <button onClick={() => setInspectDocModal({ open: false, loading: false, data: null })} className="text-ink-muted hover:text-ink-primary">✕</button>
+              <button
+                type="button"
+                aria-label="Cerrar detalle documental"
+                onClick={() => setInspectDocModal({ open: false, loading: false, data: null })}
+                className="p-1.5 rounded-md text-ink-muted hover:text-ink-primary hover:bg-surface-elevated cursor-pointer"
+              >
+                <window.Icon name="X" size={16} />
+              </button>
             </div>
             <div className="p-5 flex-1 overflow-y-auto space-y-3 text-xs">
               {inspectDocModal.loading ? (
-                <div className="text-center font-mono text-ink-muted py-6">Analizando cláusulas y columnas AST...</div>
+                <div className="text-center text-ink-muted py-6">Cargando contenido extraído...</div>
               ) : (
                 <>
                   {inspectDocModal.data?.raw_url && (
@@ -530,20 +602,26 @@ function App() {
                       href={inspectDocModal.data.raw_url}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-block px-3 py-1.5 rounded bg-[var(--unsa-primary)] text-white font-semibold"
+                      className="btn-primary btn-sm"
                     >
-                      Abrir Archivo Nativo
+                      <window.Icon name="ExternalLink" size={14} />
+                      <span>Abrir documento original</span>
                     </a>
                   )}
                   {(inspectDocModal.data?.clausulas || []).map((c, idx) => (
-                    <div key={idx} className="p-3 rounded bg-surface-ground border border-surface-border">
-                      <div className="font-mono font-bold text-ink-primary">{c.numero_clausula} — {c.titulo_clausula}</div>
+                    <div key={idx} className="p-3 rounded-lg bg-surface-ground border border-surface-border">
+                      <div className="font-semibold text-ink-primary">
+                        {c.numero_clausula} · {c.titulo_clausula}
+                      </div>
                       <p className="text-ink-secondary mt-1">{c.texto_clausula}</p>
                     </div>
                   ))}
                   {(inspectDocModal.data?.columnas_sensibles || []).slice(0, 20).map((col, idx) => (
-                    <div key={idx} className="p-2 rounded bg-surface-ground border border-surface-border font-mono text-[11px]">
-                      <strong>{col.nombre_tabla}.{col.nombre_columna}</strong> • {col.categoria_sensible}
+                    <div key={idx} className="p-2.5 rounded-lg bg-surface-ground border border-surface-border text-xs flex items-center justify-between gap-2">
+                      <span className="font-mono font-medium text-ink-primary">
+                        {col.nombre_tabla}.{col.nombre_columna}
+                      </span>
+                      <span className="text-ink-muted">{col.categoria_sensible}</span>
                     </div>
                   ))}
                 </>
@@ -553,10 +631,17 @@ function App() {
         </div>
       )}
 
-      {/* Toast */}
+      {/* Notificación Toast */}
       {toast.visible && (
-        <div className="fixed bottom-4 left-4 z-50 px-4 py-2.5 rounded bg-surface-card border border-surface-borderLight text-xs text-ink-primary shadow-xl flex items-center gap-2 font-mono">
-          <span className={`w-2.5 h-2.5 rounded-full ${toast.type === 'error' ? 'bg-rose-500' : 'bg-emerald-500'}`}></span>
+        <div
+          role="status"
+          className="fixed bottom-4 left-4 z-50 px-3.5 py-2.5 rounded-lg bg-surface-card border border-surface-control text-xs text-ink-primary shadow-lg flex items-center gap-2"
+        >
+          <window.Icon
+            name={toast.type === 'error' ? 'AlertCircle' : toast.type === 'info' ? 'Info' : 'CheckCircle2'}
+            size={15}
+            className={toast.type === 'error' ? 'text-rose-600' : toast.type === 'info' ? 'text-sky-600' : 'text-emerald-600'}
+          />
           <span>{toast.message}</span>
         </div>
       )}

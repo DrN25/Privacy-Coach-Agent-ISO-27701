@@ -1,5 +1,5 @@
 // ==============================================================================
-// API Helpers, Constantes ISO/IEC 27701:2025 y Renderizador Markdown Legal
+// API Helpers, Constantes de Estado y Renderizador Markdown Legal
 // ==============================================================================
 
 (function () {
@@ -27,8 +27,8 @@
   }
 
   const STATUS_MAP = {
-    I: { label: 'En Investigación', short: 'I', cls: 'bg-amber-50 text-amber-900 border-amber-300' },
-    E: { label: 'En Mitigación', short: 'E', cls: 'bg-sky-50 text-sky-900 border-sky-300' },
+    I: { label: 'En investigación', short: 'I', cls: 'bg-amber-50 text-amber-900 border-amber-300' },
+    E: { label: 'En mitigación', short: 'E', cls: 'bg-sky-50 text-sky-900 border-sky-300' },
     C: { label: 'Cerrado', short: 'C', cls: 'bg-emerald-50 text-emerald-900 border-emerald-300' },
   };
 
@@ -40,19 +40,19 @@
   };
 
   const TYPE_MAP = {
-    BF: { label: 'Brecha Confidencialidad (BF)', cls: 'bg-rose-50 text-rose-900 border-rose-200' },
-    BI: { label: 'Brecha Integridad (BI)', cls: 'bg-orange-50 text-orange-900 border-orange-200' },
-    BD: { label: 'Brecha Disponibilidad (BD)', cls: 'bg-amber-50 text-amber-900 border-amber-200' },
-    PI: { label: 'No Conformidad Principios (PI)', cls: 'bg-purple-50 text-purple-900 border-purple-200' },
-    IT: { label: 'Incidente Técnico sin PII (IT)', cls: 'bg-slate-100 text-slate-800 border-slate-300' },
+    BF: { label: 'Confidencialidad (BF)', cls: 'bg-rose-50 text-rose-900 border-rose-200' },
+    BI: { label: 'Integridad (BI)', cls: 'bg-orange-50 text-orange-900 border-orange-200' },
+    BD: { label: 'Disponibilidad (BD)', cls: 'bg-amber-50 text-amber-900 border-amber-200' },
+    PI: { label: 'Principios de privacidad (PI)', cls: 'bg-stone-100 text-stone-800 border-stone-300' },
+    IT: { label: 'Incidente técnico (IT)', cls: 'bg-slate-100 text-slate-800 border-slate-300' },
   };
 
   const MC_STATUS_MAP = {
     ABIERTA: { label: 'Abierta', cls: 'bg-rose-50 text-rose-900 border-rose-300' },
-    EN_PROGRESO: { label: 'En Progreso', cls: 'bg-amber-50 text-amber-900 border-amber-300' },
+    EN_PROGRESO: { label: 'En progreso', cls: 'bg-amber-50 text-amber-900 border-amber-300' },
     IMPLEMENTADA: { label: 'Implementada', cls: 'bg-sky-50 text-sky-900 border-sky-300' },
     VERIFICADA: { label: 'Verificada', cls: 'bg-emerald-50 text-emerald-900 border-emerald-300' },
-    NO_REQUIERE: { label: 'No Requiere', cls: 'bg-slate-100 text-slate-700 border-slate-300' },
+    NO_REQUIERE: { label: 'No requiere', cls: 'bg-slate-100 text-slate-700 border-slate-300' },
   };
 
   function renderLegalMarkdown(text) {
@@ -69,10 +69,10 @@
 
     processed = processed
       .replace(/@@@TOKEN_ISO_([0-9a-zA-Z.]+)@@@/g, (_, p) =>
-        `<button type="button" onclick="window.fetchLegalRefGlobal && window.fetchLegalRefGlobal('iso27701', '${p}')" class="inline-flex items-center px-1.5 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-300 text-[11px] font-mono font-semibold cursor-pointer mx-0.5">ISO 27701 ${p}</button>`
+        `<button type="button" onclick="window.fetchLegalRefGlobal && window.fetchLegalRefGlobal('iso27701', '${p}')" class="inline-flex items-center px-1.5 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-200 text-[11px] font-mono font-medium cursor-pointer mx-0.5">ISO 27701 ${p}</button>`
       )
       .replace(/@@@TOKEN_LEY_([0-9\w-]+)@@@/g, (_, p) =>
-        `<button type="button" onclick="window.fetchLegalRefGlobal && window.fetchLegalRefGlobal('ley29733', '${p}')" class="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-mono font-semibold cursor-pointer mx-0.5">Ley 29733 Art. ${p}</button>`
+        `<button type="button" onclick="window.fetchLegalRefGlobal && window.fetchLegalRefGlobal('ley29733', '${p}')" class="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-[11px] font-mono font-medium cursor-pointer mx-0.5">Ley 29733 Art. ${p}</button>`
       );
 
     return { __html: window.marked ? window.marked.parse(processed) : processed };

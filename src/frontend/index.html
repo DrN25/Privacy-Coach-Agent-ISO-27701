@@ -4,10 +4,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>UNSA • Sistema de Peritaje y Resolución de Brechas PII (ISO 27701 / Ley 29733)</title>
+  <title>UNSA • Gestión de Privacidad y Auditoría</title>
   <link rel="icon" href="data:,">
   <meta name="description"
-    content="Plataforma de Peritaje Técnico-Legal y Gestión de Incidentes de Privacidad bajo ISO/IEC 27701:2025 y Ley N° 29733 (ANPD Perú)">
+    content="Plataforma institucional de auditoría de privacidad, gestión de incidentes y medidas correctivas UNSA">
 
   <script>
     (function () {
@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
-    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;0,7..72,700;1,7..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet">
 
   <!-- Tailwind CSS CDN -->
@@ -48,6 +48,7 @@
               elevated: 'var(--bg-elevated)',
               border: 'var(--border-subtle)',
               borderLight: 'var(--border-bright)',
+              control: 'var(--border-control)',
             },
             ink: {
               primary: 'var(--ink-primary)',
@@ -56,9 +57,9 @@
             }
           },
           fontFamily: {
-            serif: ['Literata', 'Georgia', 'serif'],
-            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
-            mono: ['"JetBrains Mono"', 'monospace'],
+            sans: ['"IBM Plex Sans"', 'system-ui', 'sans-serif'],
+            serif: ['"IBM Plex Sans"', 'system-ui', 'sans-serif'],
+            mono: ['"IBM Plex Mono"', 'monospace'],
           }
         }
       }
@@ -66,7 +67,7 @@
   </script>
 
   <!-- Custom CSS -->
-  <link rel="stylesheet" href="/css/style.css?v=5.4">
+  <link rel="stylesheet" href="/css/style.css?v=7.0">
 
   <!-- React 18 & ReactDOM 18 -->
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
@@ -75,36 +76,38 @@
   <!-- Babel Standalone -->
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
-  <!-- Marked Markdown Parser (Local with CDN Fallback) -->
+  <!-- Librerías Locales Offline: Marked Markdown + Lucide Vector Icons -->
   <script src="/js/marked.min.js"></script>
+  <script src="/js/lucide.min.js"></script>
 </head>
 
 <body
-  class="bg-surface-ground text-ink-primary font-sans min-h-screen antialiased selection:bg-unsa-800 selection:text-white">
+  class="bg-surface-ground text-ink-primary font-sans min-h-screen antialiased selection:bg-[var(--unsa-primary)] selection:text-white">
   <div id="root">
     <div class="flex items-center justify-center min-h-screen bg-surface-ground">
-      <div class="flex flex-col items-center gap-4 text-center max-w-sm px-6">
-        <div class="w-9 h-9 border-2 border-unsa-700 border-t-transparent rounded-full animate-spin"></div>
-        <div class="font-serif text-sm font-semibold text-ink-primary tracking-wide">
+      <div class="flex flex-col items-center gap-3 text-center max-w-sm px-6">
+        <div class="w-8 h-8 border-2 border-[var(--unsa-primary)] border-t-transparent rounded-full animate-spin"></div>
+        <div class="text-sm font-semibold text-ink-primary">
           Universidad Nacional de San Agustín de Arequipa
         </div>
-        <div class="text-[11px] font-mono text-ink-muted uppercase tracking-widest">
-          Iniciando Registro de Incidentes & DSPM PIMS
+        <div class="text-xs text-ink-muted">
+          Cargando plataforma de gestión de privacidad
         </div>
       </div>
     </div>
   </div>
 
   <!-- Helpers y Cargador Secuencial Babel JSX -->
-  <script src="/js/api.js?v=6.2"></script>
+  <script src="/js/api.js?v=7.0"></script>
   <script>
     (async function loadPimsFrontend() {
       const modules = [
-        '/js/components/ChatDrawer.jsx?v=6.2',
-        '/js/components/IncidentModal.jsx?v=6.2',
-        '/js/views/IncidentsView.jsx?v=6.2',
-        '/js/views/SecondaryViews.jsx?v=6.2',
-        '/js/app.jsx?v=6.2'
+        '/js/components/Icon.jsx?v=7.0',
+        '/js/components/ChatDrawer.jsx?v=7.0',
+        '/js/components/IncidentModal.jsx?v=7.0',
+        '/js/views/IncidentsView.jsx?v=7.0',
+        '/js/views/SecondaryViews.jsx?v=7.0',
+        '/js/app.jsx?v=7.0'
       ];
       for (const url of modules) {
         const res = await fetch(url);
