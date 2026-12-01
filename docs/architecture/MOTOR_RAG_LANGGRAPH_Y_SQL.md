@@ -2,6 +2,9 @@
 
 Documentación técnica del núcleo inteligente del sistema tal como está implementado en `src/backend/`.
 
+> [!TIP]
+> Explora los diagramas interactivos asociados (haz clic en cualquier nodo para abrir su descripción detallada en español): [flujo_multiagente_langgraph.html](../diagrams/flujo_multiagente_langgraph.html) · [base_conocimientos_agentes.html](../diagrams/base_conocimientos_agentes.html) · [documentacion_y_plantillas.html](../diagrams/documentacion_y_plantillas.html)
+
 ---
 
 ## 1. Motor Normativo GraphRAG Local (`PIMSGraphEngine`)

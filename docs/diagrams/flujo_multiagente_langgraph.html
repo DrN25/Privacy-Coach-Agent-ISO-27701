@@ -4972,6 +4972,95 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       .source-evidence-beacon,
       svg [data-node-id], svg [data-edge-from], svg [data-detail], svg [data-detail-anchor], svg [data-legend-hit], svg { transition: none !important; }
     }
+  
+
+
+
+
+
+<!-- PIMS_NODE_GUIDE_CSS_START -->
+    #focus-chip.relationship-lens {
+      max-height: calc(100% - 1.4rem);
+      overflow-y: auto;
+    }
+    .pims-node-guide {
+      margin-top: 0.48rem;
+      padding: 0.5rem 0.58rem;
+      border: 1px solid color-mix(in srgb, var(--frontend-stroke) 38%, var(--toolbar-border));
+      border-radius: 0.55rem;
+      background: color-mix(in srgb, var(--panel) 84%, var(--backend-fill));
+      max-width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+      max-height: 195px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.34rem;
+    }
+    .pims-node-guide[hidden] { display: none; }
+    .pims-guide-badge {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      width: fit-content;
+      max-width: 100%;
+      padding: 0.14rem 0.44rem;
+      border-radius: 999px;
+      border: 1px solid color-mix(in srgb, var(--frontend-stroke) 48%, var(--toolbar-border));
+      background: color-mix(in srgb, var(--frontend-stroke) 14%, transparent);
+      color: var(--frontend-stroke);
+      font-size: 0.54rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      overflow-wrap: anywhere;
+    }
+    .pims-guide-title {
+      margin: 0;
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 700;
+      line-height: 1.3;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .pims-guide-block {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      min-width: 0;
+      gap: 0.14rem;
+    }
+    .pims-guide-label {
+      color: var(--text-faint);
+      font-size: 0.52rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .pims-guide-text {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.68rem;
+      line-height: 1.44;
+      min-width: 0;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .pims-guide-why {
+      padding: 0.42rem 0.5rem;
+      border-left: 2.5px solid var(--frontend-stroke);
+      border-radius: 0.25rem;
+      background: color-mix(in srgb, var(--panel) 65%, transparent);
+    }
+    .pims-guide-code {
+      color: var(--backend-stroke);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.58rem;
+      word-break: break-word;
+    }
+<!-- PIMS_NODE_GUIDE_CSS_END -->
   </style>
 </head>
 <body>
@@ -5446,6 +5535,28 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
               <span id="focus-brand" data-passport="brand" hidden></span>
               <code id="focus-id" data-passport="id"></code>
             </div>
+            <!-- PIMS_NODE_GUIDE_HTML_START -->
+            <div class="pims-node-guide" id="pims-node-guide" hidden aria-label="Descripción funcional del nodo">
+              <span class="pims-guide-badge" id="pims-guide-badge"></span>
+              <h4 class="pims-guide-title" id="pims-guide-title"></h4>
+              <div class="pims-guide-block">
+                <span class="pims-guide-label">¿Qué hace en lenguaje simple?</span>
+                <p class="pims-guide-text" id="pims-guide-desc"></p>
+              </div>
+              <div class="pims-guide-block pims-guide-why">
+                <span class="pims-guide-label">Por qué es clave en la arquitectura</span>
+                <p class="pims-guide-text" id="pims-guide-why"></p>
+              </div>
+              <div class="pims-guide-block">
+                <span class="pims-guide-label">Flujo de datos</span>
+                <p class="pims-guide-text" id="pims-guide-io"></p>
+              </div>
+              <div class="pims-guide-block">
+                <span class="pims-guide-label">Implementación real</span>
+                <code class="pims-guide-code" id="pims-guide-code"></code>
+              </div>
+            </div>
+<!-- PIMS_NODE_GUIDE_HTML_END -->
             <div class="semantic-passport-evidence" id="focus-evidence" hidden aria-label="Verified source evidence">
               <div class="semantic-passport-evidence-head">
                 <span class="semantic-passport-evidence-status">Verified source</span>
@@ -14993,5 +15104,45 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       }
     });
   </script>
+<!-- PIMS_NODE_GUIDE_JS_START -->
+<script>
+(function() {
+  const PIMS_GUIDES = {"supervisor": {"badge": "Agente 1 · Enrutador Determinista", "title": "Supervisor Agent — Clasificador de Intención Operativa", "desc": "Es la puerta de entrada inteligente del flujo. Analiza el último mensaje del auditor o operador para decidir en milisegundos si la consulta pide datos reales en SQL, sustento legal/normativo, un script de remediación técnica, contexto de archivos cargados o un dictamen pericial completo.", "why": "Evita enviar consultas operativas simples al mismo molde rígido de dictamen largo y reduce alucinaciones porque fija la ruta (sql_query, normativo, remediacion, hibrido, contexto o dictamen) de forma 100% reproducible sin gastar llamadas extra al LLM.", "io": "Entrada: historial_mensajes + ui_context → Salida: intencion + traza inicial en AuditState.", "code": "src/backend/agents/supervisor.py (nodo_supervisor)"}, "sql_agent": {"badge": "Agente 2 · Especialista Text-to-SQL Seguro", "title": "SQL Query Agent — Consultas Reales sobre SQLite Multi-Esquema", "desc": "Traduce preguntas en español (por ejemplo, cuántos incidentes siguen abiertos, qué medidas D34 vencen pronto o qué tablas de la UNSA contienen datos personales) a una sentencia SQL SELECT verificada antes de redactar.", "why": "Impide que el modelo invente cifras o expedientes: valida el AST con SQLGlot para prohibir DDL/DML, restringe las tablas a los 4 esquemas permitidos (main, normativa, unsa_info, plataforma) y ejecuta en modo query_only con límite acotado para anclar la respuesta en filas reales.", "io": "Entrada: intencion + catálogo de esquemas → Salida: sql_executed + sql_rows + sql_context_text.", "code": "src/backend/agents/sql_agent.py (nodo_sql_agent + SQLGlot AST)"}, "context_agent": {"badge": "Agente 3 · Cartógrafo del Repositorio Auditado", "title": "Context Agent — Inventario Vivo de Archivos, Tablas y Cláusulas", "desc": "Inspecciona en tiempo real la base institucional para saber qué documentos PDF/DOCX/MD y esquemas SQL ha subido el auditor, qué tablas reales existen en el caso y cuántas cláusulas contractuales están activas.", "why": "Sin este agente, el dictamen hablaría en abstracto. Aterriza toda la conversación al entorno concreto auditado (archivos_cargados, tablas_identificadas, clausulas y activo_actual), conectando lo legal con la evidencia exacta cargada en el Inspector.", "io": "Entrada: repository.obtener_vista_completa_base_datos() → Salida: contexto_empresa.", "code": "src/backend/agents/context_agent.py (nodo_context_agent)"}, "profiler_agent": {"badge": "Agente 4 · Clasificador de Datos Personales (Candado 1)", "title": "PII Profiler Agent — Taxonomía de Sensibilidad según Ley 29733", "desc": "Analiza cada columna o campo afectado (como DNI, historia clínica, correo, clave o datos financieros) para etiquetar técnicamente qué categoría de dato personal representa y si exige protección reforzada.", "why": "Aplica el motor determinista Candado 1 (perfilar_columna con patrones LPDP) antes del análisis normativo. Eso garantiza que nunca se subestime un dato sensible (salud, biometría, finanzas) ni dependa del criterio subjetivo de un prompt libre.", "io": "Entrada: elemento_afectado + hallazgos → Salida: perfil_activos (categoria, sensible, candado).", "code": "src/backend/agents/profiler_agent.py + domain/lpdp_profiler.py"}, "dspm_agent": {"badge": "Agente 5 · Motor de Reglas y Correlación de Riesgos", "title": "DSPM Agent — Vinculación Canónica de Reglas R-001..R-007", "desc": "Cruza el hallazgo o incidente abierto contra el catálogo oficial del proyecto para determinar con precisión qué regla técnica/contractual aplica, qué control ISO/IEC 27701 vulnera y cuál es su exposición económica en UIT.", "why": "Ejecuta una cascada determinista de 4 niveles (código explícito, regex R-001..R-007 o A.X.X, correlación con activo de BD o hallazgo de mayor riesgo) y preserva precedentes ANPD reales en incidentes PIMS, dando columna vertebral numérica al dictamen.", "io": "Entrada: perfil_activos + contexto_brecha → Salida: regla_canonica + multa_estimada_uit/pen.", "code": "src/backend/agents/dspm_agent.py + core/rules_catalog.py"}, "normative_agent": {"badge": "Agente 6 · Especialista GraphRAG + Precedentes ANPD + UNSA A2A", "title": "Normative Agent — Subgrafo ISO 27701 / 29100, Ley 29733 y Sanciones", "desc": "Consulta el grafo normativo local en O(1) para extraer el control ISO/IEC 27701:2025 exacto, los principios ISO 29100 relacionados, artículos de la Ley 29733, precedentes sancionadores reales de la ANPD y reglamentos UNSA.", "why": "Aporta pruebas jurídicas verificables: puntúa y selecciona los 2 casos ANPD más afines de un corpus de 588 resoluciones, calcula la escala legal (Leve, Grave, Muy Grave en UIT de S/ 5,150) y consulta vía A2A al nodo institucional unsa-mind cuando se requiere normativa interna.", "io": "Entrada: regla_canonica + control_id → Salida: contexto_grafo (ISO + ANPD + Ley) + contexto_unsa.", "code": "src/backend/agents/normative_agent.py + infrastructure/knowledge/graph_engine.py"}, "coach_agent": {"badge": "Agente 7 · Redactor Pericial y Generador de Remediación", "title": "Forensic Coach Agent — Síntesis Ejecutiva, Legal y Parche Técnico", "desc": "Integra todas las evidencias previas (filas SQL reales, inventario, sensibilidad PII, regla DSPM, precedentes ANPD y expediente D34/B.3.12 abierto) para redactar un dictamen claro, accionable y adaptado al usuario.", "why": "Es el único punto donde la capacidad de redacción del LLM (GPT-6 Luna vía OpenRouter) sintetiza el caso bajo reglas estrictas de veracidad: prohibido inventar filas SQL, cuantificación pericial obligatoria y entrega de parches SQL en bloque transaccional BEGIN; ... COMMIT;.", "io": "Entrada: contexto SQL + perfil + regla + GraphRAG + feedback → Salida: dictamen + parche_sql + razonamiento.", "code": "src/backend/agents/coach_agent.py (nodo_coach_agent)"}, "reflection": {"badge": "Agente 8 · Revisor Crítico y Control de Calidad", "title": "Reflection Critic Agent — Verificador Automático antes de Responder", "desc": "Actúa como auditor interno del propio borrador generado por el Coach: comprueba que la respuesta tenga sustancia real, fundamento verificable y seguridad transaccional antes de mostrarla en pantalla.", "why": "Si detecta respuestas vacías (<25 caracteres en SQL o <100 en dictamen), falta de citas en auditorías o un ALTER TABLE sin BEGIN; ... COMMIT;, rechaza el borrador y devuelve el flujo al Coach hasta 2 iteraciones para garantizar calidad de entrega.", "io": "Entrada: dictamen + intencion + iteracion → Salida: evaluacion_critica (aprobado -> END | retry -> coach_agent).", "code": "src/backend/agents/reflection.py (nodo_reflection + ruta_condicional_reflexion)"}, "final": {"badge": "Salida Estructurada · Contrato API", "title": "Respuesta Final — Dictamen, Traza y Evidencia Verificada", "desc": "Empaqueta el resultado aprobado en un contrato JSON estable para la interfaz React: contenido Markdown, razonamiento, parche SQL, consulta SQL ejecutada, regla canónica y trazabilidad paso a paso de los 8 agentes.", "why": "Permite al usuario auditar qué hizo cada agente en cada paso dentro del panel lateral del chat, verificar exactamente qué filas SQL respaldan el cálculo y copiar o aplicar soluciones con confianza.", "io": "Salida REST POST /api/chat → content, sql_executed, sql_rows, regla_canonica, trazabilidad.", "code": "src/backend/agents/graph.py (ejecutar_flujo_multiagente)"}};
+  const focusChip = document.getElementById('focus-chip');
+  const focusIdEl = document.getElementById('focus-id');
+  const guideBox = document.getElementById('pims-node-guide');
+  if (!focusChip || !focusIdEl || !guideBox) return;
+
+  const badgeEl = document.getElementById('pims-guide-badge');
+  const titleEl = document.getElementById('pims-guide-title');
+  const descEl = document.getElementById('pims-guide-desc');
+  const whyEl = document.getElementById('pims-guide-why');
+  const ioEl = document.getElementById('pims-guide-io');
+  const codeEl = document.getElementById('pims-guide-code');
+
+  function syncGuide() {
+    const isHidden = focusChip.hasAttribute('hidden');
+    const rawId = (focusIdEl.textContent || '').trim();
+    const g = (!isHidden && rawId && PIMS_GUIDES[rawId]) ? PIMS_GUIDES[rawId] : null;
+    if (!g) {
+      guideBox.setAttribute('hidden', '');
+      return;
+    }
+    badgeEl.textContent = g.badge || '';
+    titleEl.textContent = g.title || '';
+    descEl.textContent = g.desc || '';
+    whyEl.textContent = g.why || '';
+    ioEl.textContent = g.io || '';
+    codeEl.textContent = g.code || '';
+    guideBox.removeAttribute('hidden');
+  }
+
+  const observer = new MutationObserver(syncGuide);
+  observer.observe(focusIdEl, { childList: true, characterData: true, subtree: true });
+  observer.observe(focusChip, { attributes: true, attributeFilter: ['hidden'] });
+  syncGuide();
+})();
+</script>
+<!-- PIMS_NODE_GUIDE_JS_END -->
 </body>
 </html>

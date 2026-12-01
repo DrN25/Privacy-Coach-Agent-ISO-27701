@@ -6,9 +6,12 @@ Sistema PIMS (Privacy Information Management System) para gestión de incidentes
 
 - **Arquitectura modular del backend:** [arquitectura_backend_pims.html](../diagrams/arquitectura_backend_pims.html) (fuente: [arquitectura_backend_pims.architecture.json](../diagrams/arquitectura_backend_pims.architecture.json))
 - **Flujo multi-agente LangGraph (`AuditState`):** [flujo_multiagente_langgraph.html](../diagrams/flujo_multiagente_langgraph.html) (fuente: [flujo_multiagente_langgraph.workflow.json](../diagrams/flujo_multiagente_langgraph.workflow.json))
+- **Conexión GraphRAG, SQLite 4 esquemas y agentes:** [base_conocimientos_agentes.html](../diagrams/base_conocimientos_agentes.html) (fuente: [base_conocimientos_agentes.architecture.json](../diagrams/base_conocimientos_agentes.architecture.json))
+- **Plantillas `.docx` exactas, ubicación y módulos UI:** [documentacion_y_plantillas.html](../diagrams/documentacion_y_plantillas.html) (fuente: [documentacion_y_plantillas.architecture.json](../diagrams/documentacion_y_plantillas.architecture.json))
+- **Arquitectura multi-esquema SQLite (`unsa_pims.db` + 3 ATTACH):** [esquema_base_datos.html](../diagrams/esquema_base_datos.html) (fuente: [esquema_base_datos.architecture.json](../diagrams/esquema_base_datos.architecture.json))
 
 > [!NOTE]
-> El contenido diagramado está redactado en español; los controles fijos del visor HTML standalone (p. ej. cambio de tema claro/oscuro, *Present*, *Export* y `<html lang>`) permanecen en inglés por contrato del motor `archify`.
+> El contenido diagramado está redactado en español e incluye guías interactivas en el modal *Semantic Passport* al hacer clic sobre cualquier nodo; los controles fijos del visor HTML standalone (p. ej. tema claro/oscuro, *Present*, *Export* y `<html lang>`) permanecen en inglés por contrato del motor `archify`.
 
 ## Arquitectura por Capas (`src/backend/`)
 

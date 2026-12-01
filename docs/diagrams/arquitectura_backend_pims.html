@@ -4972,6 +4972,95 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       .source-evidence-beacon,
       svg [data-node-id], svg [data-edge-from], svg [data-detail], svg [data-detail-anchor], svg [data-legend-hit], svg { transition: none !important; }
     }
+  
+
+
+
+
+
+<!-- PIMS_NODE_GUIDE_CSS_START -->
+    #focus-chip.relationship-lens {
+      max-height: calc(100% - 1.4rem);
+      overflow-y: auto;
+    }
+    .pims-node-guide {
+      margin-top: 0.48rem;
+      padding: 0.5rem 0.58rem;
+      border: 1px solid color-mix(in srgb, var(--frontend-stroke) 38%, var(--toolbar-border));
+      border-radius: 0.55rem;
+      background: color-mix(in srgb, var(--panel) 84%, var(--backend-fill));
+      max-width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+      max-height: 195px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.34rem;
+    }
+    .pims-node-guide[hidden] { display: none; }
+    .pims-guide-badge {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      width: fit-content;
+      max-width: 100%;
+      padding: 0.14rem 0.44rem;
+      border-radius: 999px;
+      border: 1px solid color-mix(in srgb, var(--frontend-stroke) 48%, var(--toolbar-border));
+      background: color-mix(in srgb, var(--frontend-stroke) 14%, transparent);
+      color: var(--frontend-stroke);
+      font-size: 0.54rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      overflow-wrap: anywhere;
+    }
+    .pims-guide-title {
+      margin: 0;
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 700;
+      line-height: 1.3;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .pims-guide-block {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      min-width: 0;
+      gap: 0.14rem;
+    }
+    .pims-guide-label {
+      color: var(--text-faint);
+      font-size: 0.52rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .pims-guide-text {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.68rem;
+      line-height: 1.44;
+      min-width: 0;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .pims-guide-why {
+      padding: 0.42rem 0.5rem;
+      border-left: 2.5px solid var(--frontend-stroke);
+      border-radius: 0.25rem;
+      background: color-mix(in srgb, var(--panel) 65%, transparent);
+    }
+    .pims-guide-code {
+      color: var(--backend-stroke);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.58rem;
+      word-break: break-word;
+    }
+<!-- PIMS_NODE_GUIDE_CSS_END -->
   </style>
 </head>
 <body>
@@ -5498,6 +5587,28 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
               <span id="focus-brand" data-passport="brand" hidden></span>
               <code id="focus-id" data-passport="id"></code>
             </div>
+            <!-- PIMS_NODE_GUIDE_HTML_START -->
+            <div class="pims-node-guide" id="pims-node-guide" hidden aria-label="Descripción funcional del nodo">
+              <span class="pims-guide-badge" id="pims-guide-badge"></span>
+              <h4 class="pims-guide-title" id="pims-guide-title"></h4>
+              <div class="pims-guide-block">
+                <span class="pims-guide-label">¿Qué hace en lenguaje simple?</span>
+                <p class="pims-guide-text" id="pims-guide-desc"></p>
+              </div>
+              <div class="pims-guide-block pims-guide-why">
+                <span class="pims-guide-label">Por qué es clave en la arquitectura</span>
+                <p class="pims-guide-text" id="pims-guide-why"></p>
+              </div>
+              <div class="pims-guide-block">
+                <span class="pims-guide-label">Flujo de datos</span>
+                <p class="pims-guide-text" id="pims-guide-io"></p>
+              </div>
+              <div class="pims-guide-block">
+                <span class="pims-guide-label">Implementación real</span>
+                <code class="pims-guide-code" id="pims-guide-code"></code>
+              </div>
+            </div>
+<!-- PIMS_NODE_GUIDE_HTML_END -->
             <div class="semantic-passport-evidence" id="focus-evidence" hidden aria-label="Verified source evidence">
               <div class="semantic-passport-evidence-head">
                 <span class="semantic-passport-evidence-status">Verified source</span>
@@ -15056,5 +15167,45 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       }
     });
   </script>
+<!-- PIMS_NODE_GUIDE_JS_START -->
+<script>
+(function() {
+  const PIMS_GUIDES = {"spa": {"badge": "Capa de Presentación · React 18", "title": "Frontend SPA — Panel Operativo PIMS UNSA", "desc": "Interfaz web de 3 módulos principales (Incidentes B.3.12, Auditoría/Medidas D34 e Inspector Documental), más chat multi-agente integrado, exportador Word/Markdown y respaldo instantáneo.", "why": "Consume exclusivamente los routers REST de FastAPI con estado de módulo en vivo (ui_context) para contextualizar al Coach.", "io": "Envía HTTPS/HTTP REST JSON + contexto de expediente activo → Renderiza tableros, modales y descargas.", "code": "src/frontend/ (index.html, React UI modularizada)"}, "api": {"badge": "Frontera HTTP · FastAPI App Factory", "title": "FastAPI Routers — 7 Módulos de Endpoints REST", "desc": "Recibe y valida las peticiones HTTP mediante esquemas Pydantic v2, separando incidentes, auditoría, reportes, archivos, configuración de respaldos, sistema y chat multi-agente.", "why": "Mantiene cero lógica SQL directa en las rutas: cada endpoint delega a un servicio de aplicación con inyección de dependencias.", "io": "Entrada: HTTP REST JSON/Multipart → Salida: respuestas tipadas y streams de documentos .docx/.md.", "code": "src/backend/api/ (app.py + routers/)"}, "security": {"badge": "Control de Acceso · Basic Auth & DI", "title": "Security & DI — Autenticación HTTP Basic y Dependencias", "desc": "Protege los endpoints administrativos, respaldos, mutaciones y consultas sensibles mediante HTTP Basic Auth y gestión centralizada de rutas/configuración en entorno desplegado.", "why": "Garantiza que ninguna ruta operativa quede expuesta en producción salvo el healthcheck público /api/status.", "io": "Valida credenciales antes de ejecutar cualquier caso de uso protegido en producción.", "code": "src/backend/core/security.py + backend/core/config.py + api/depends.py"}, "services": {"badge": "Lógica de Aplicación · Casos de Uso", "title": "Application Services — Orquestación Documental y Operativa", "desc": "Coordina creación de expedientes, seguimiento de medidas correctivas D34, generación de plantillas Word, ingesta de archivos, exportación de dictámenes y snapshots de respaldo.", "why": "Concentra las reglas de negocio entre API y repositorio para mantener testabilidad modular e independencia del framework HTTP.", "io": "Invocado por routers API → Coordina DocumentProcessor, ExportService, docx_export y AuditRepository.", "code": "src/backend/services/ (incident_service, audit_service, export_service, docx_export/)"}, "repos": {"badge": "Acceso a Datos · Repositorio SQLite", "title": "AuditRepository — Consultas Parametrizadas y Transacciones", "desc": "Encapsula todas las lecturas y escrituras hacia SQLite: CRUD de incidentes, medidas correctivas, usuarios, hallazgos DSPM, inventario de columnas, archivos y snapshots de restauración.", "why": "Evita inyección SQL usando parámetros preparados y asegura atomicidad al guardar/restaurar copias de seguridad.", "io": "Métodos de dominio ↔ Consultas SQL parametrizadas sobre conexión WAL con claves foráneas activas.", "code": "src/backend/infrastructure/repositories/"}, "sqlite": {"badge": "Persistencia Multi-Esquema · WAL", "title": "SQLite Multi-Esquema — unsa_pims.db + 3 Bases ATTACH", "desc": "Base de datos embebida de despliegue inmediato sin servidor externo: combina la base principal operativa con tres archivos hermanos adjuntos mediante ATTACH DATABASE.", "why": "Mantiene el orden arquitectónico de PostgreSQL (esquemas separados para normativa, info UNSA y plataforma) con la portabilidad de SQLite.", "io": "4 esquemas: main (20 tablas), normativa (STRICT+FTS5), unsa_info (58 tablas PG) y plataforma (15 tablas PG).", "code": "src/backend/infrastructure/database/connection.py + knowledge_base/unsa_pims*.db"}, "inspector": {"badge": "Ingesta Documental · OCR y AST", "title": "Ingesta OCR & AST — PyMuPDF, RapidOCR, python-docx y sqlglot", "desc": "Extrae texto de PDFs nativos y escaneados (OCR), descompone archivos Word D34/B.3.12/Apéndice 2 y analiza sentencias CREATE TABLE SQL mediante árbol sintáctico abstracto.", "why": "Unifica archivos heterogéneos de facultades y sistemas en inventario estructurado y hallazgos verificables sin perder formato.", "io": "Archivos .pdf/.sql/.docx/.md/.txt → Inventario de columnas PII + cláusulas + no conformidades.", "code": "src/backend/services/document_processor.py + docx_importer.py"}, "langgraph": {"badge": "Orquestador Cognitivo · 8 Agentes", "title": "LangGraph StateGraph — Pipeline Secuencial con Ciclo Crítico", "desc": "Ejecuta los 8 nodos especializados (supervisor, sql, context, profiler, dspm, normative, coach y reflection) compartiendo un estado tipado AuditState.", "why": "Reemplaza prompts monolíticos por una cadena verificable donde cada paso aporta evidencia determinista antes del LLM.", "io": "POST /api/chat → Estado enriquecido + dictamen auditado con reintento controlado (máx. 2 ciclos).", "code": "src/backend/agents/graph.py (compilar_grafo_auditoria)"}, "sqlglot": {"badge": "Guardrail de Consulta · Solo Lectura", "title": "SQLGlot Guardrail — Validación AST Multi-Esquema", "desc": "Inspecciona cada consulta SQL generada por el agente antes de tocar SQLite, asegurando que sea únicamente una lectura SELECT limpia sobre tablas autorizadas.", "why": "Bloquea de raíz comandos peligrosos (DROP, DELETE, UPDATE, INSERT, ATTACH extra) y protege la integridad en vivo.", "io": "SQL texto → Parse AST sqlglot → SELECT autorizado sobre SQLite PRAGMA query_only.", "code": "src/backend/agents/sql_agent.py"}, "graphrag": {"badge": "Motor Normativo Local · O(1)", "title": "GraphRAG Local — 78 Controles ISO, 11 Principios y 588 Sanciones ANPD", "desc": "Índice determinista en memoria que conecta cada control ISO/IEC 27701:2025 con principios ISO 29100, artículos de la Ley 29733 y expedientes reales sancionados en el Perú.", "why": "Entrega sustento jurídico exacto en menos de 1 milisegundo sin depender de búsquedas vectoriales difusas.", "io": "Código de control o regla R-00X → Subgrafo normativo + top precedentes ANPD + escala de multa.", "code": "src/backend/infrastructure/knowledge/graph_engine.py + knowledge_bridge.py"}, "llm": {"badge": "Inferencia Remota · OpenRouter", "title": "OpenRouter LLM — Cliente GPT-6 Luna para Síntesis y Documentos", "desc": "Provee la capacidad de razonamiento lingüístico usada por Coach Agent (dictamen), Doc Inspector IA (detección más allá de R-001..R-007) y SQL Agent (traducción Text-to-SQL).", "why": "Opera siempre acotado por contexto SQL real, reglas del Skill y validación del nodo Reflection.", "io": "Mensajes estructurados HTTPS → Dictamen Markdown, parche SQL o hallazgos JSON normalizados.", "code": "src/backend/infrastructure/clients/llm_client.py (default_luna_client)"}, "unsa_a2a": {"badge": "Federación Institucional · JSON-RPC", "title": "Agente UNSA A2A — Consulta Normativa Interna (unsa-mind)", "desc": "Conector externo bajo protocolo Agent-to-Agent (A2A) para consultar directivas, resoluciones rectorales y reglamentos internos directamente al asistente institucional UNSA.", "why": "Complementa la Ley 29733 e ISO 27701 con reglas internas vigentes de la UNSA cuando el análisis requiere marco propio universitario.", "io": "Consulta JSON-RPC sobre incidente/activo → Evidencia normativa interna UNSA o aplicación supletoria LPDP.", "code": "src/backend/infrastructure/clients/unsa_a2a_client.py"}};
+  const focusChip = document.getElementById('focus-chip');
+  const focusIdEl = document.getElementById('focus-id');
+  const guideBox = document.getElementById('pims-node-guide');
+  if (!focusChip || !focusIdEl || !guideBox) return;
+
+  const badgeEl = document.getElementById('pims-guide-badge');
+  const titleEl = document.getElementById('pims-guide-title');
+  const descEl = document.getElementById('pims-guide-desc');
+  const whyEl = document.getElementById('pims-guide-why');
+  const ioEl = document.getElementById('pims-guide-io');
+  const codeEl = document.getElementById('pims-guide-code');
+
+  function syncGuide() {
+    const isHidden = focusChip.hasAttribute('hidden');
+    const rawId = (focusIdEl.textContent || '').trim();
+    const g = (!isHidden && rawId && PIMS_GUIDES[rawId]) ? PIMS_GUIDES[rawId] : null;
+    if (!g) {
+      guideBox.setAttribute('hidden', '');
+      return;
+    }
+    badgeEl.textContent = g.badge || '';
+    titleEl.textContent = g.title || '';
+    descEl.textContent = g.desc || '';
+    whyEl.textContent = g.why || '';
+    ioEl.textContent = g.io || '';
+    codeEl.textContent = g.code || '';
+    guideBox.removeAttribute('hidden');
+  }
+
+  const observer = new MutationObserver(syncGuide);
+  observer.observe(focusIdEl, { childList: true, characterData: true, subtree: true });
+  observer.observe(focusChip, { attributes: true, attributeFilter: ['hidden'] });
+  syncGuide();
+})();
+</script>
+<!-- PIMS_NODE_GUIDE_JS_END -->
 </body>
 </html>

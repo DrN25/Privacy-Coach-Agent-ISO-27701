@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Base de Conocimientos Multi-Agente y Esquemas SQL (PIMS UNSA)",
+    "output": "docs/diagrams/base_conocimientos_agentes.html",
+    "quality_profile": "showcase",
+    "views": [
+      {
+        "id": "ruta-graphrag",
+        "label": "GraphRAG normativo",
+        "focus": ["iso27701_json", "iso29100_json", "anpd_json", "ley29733_json", "rules_catalog", "graph_engine", "knowledge_bridge", "normative_agent", "dspm_profiler"],
+        "note": "Datasets JSON indexados en O(1) para dictamen legal ISO 27701, ISO 29100, Ley 29733 y 588 precedentes ANPD."
+      },
+      {
+        "id": "ruta-sqlite",
+        "label": "SQLite 4 esquemas",
+        "focus": ["sql_context", "sqlglot_ro", "db_main", "db_normativa", "db_unsa_info", "db_plataforma"],
+        "note": "Consultas SELECT de solo lectura validadas con AST SQLGlot sobre unsa_pims.db y 3 bases ATTACH."
+      },
+      {
+        "id": "ruta-hibrida",
+        "label": "Síntesis pericial",
+        "focus": ["normative_agent", "dspm_profiler", "sql_context", "unsa_a2a", "coach_reflection"],
+        "note": "Fusión de hechos SQL reales, normativa peruana/ISO y contexto institucional UNSA-Mind A2A."
+      }
+    ]
+  },
+  "components": [
+    { "id": "iso27701_json", "type": "database", "label": "ISO/IEC 27701:2025", "sublabel": "78 controles (A.1/A.2/A.3)", "pos": [30, 55], "size": [170, 58] },
+    { "id": "iso29100_json", "type": "database", "label": "ISO/IEC 29100:2024", "sublabel": "11 principios privacidad", "pos": [30, 155], "size": [170, 58] },
+    { "id": "anpd_json", "type": "database", "label": "Precedentes ANPD", "sublabel": "588 sanciones MINJUSDH", "pos": [30, 255], "size": [170, 58] },
+    { "id": "ley29733_json", "type": "security", "label": "Ley 29733 y UIT", "sublabel": "133 arts + D.S. 016-2024", "pos": [30, 355], "size": [170, 58] },
+    { "id": "rules_catalog", "type": "security", "label": "Catálogo Reglas", "sublabel": "R-001..R-007 + AUD-NC", "pos": [30, 455], "size": [170, 58] },
+
+    { "id": "graph_engine", "type": "backend", "label": "PIMSGraphEngine", "sublabel": "Subgrafo + scoring ANPD", "tag": "O(1) RAM", "pos": [315, 120], "size": [175, 62] },
+    { "id": "knowledge_bridge", "type": "backend", "label": "KnowledgeBridge", "sublabel": "Reglas DSPM ↔ ISO + UIT", "pos": [315, 280], "size": [175, 62] },
+    { "id": "lpdp_profiler", "type": "security", "label": "LPDP Profiler", "sublabel": "Regex + sensibilidad PII", "tag": "Candado 1", "pos": [315, 455], "size": [175, 58] },
+
+    { "id": "normative_agent", "type": "messagebus", "label": "Normative Agent", "sublabel": "ISO + ANPD + Ley 29733", "pos": [590, 120], "size": [175, 62] },
+    { "id": "dspm_profiler", "type": "messagebus", "label": "Profiler + DSPM", "sublabel": "Clasifica PII y regla R-00X", "pos": [590, 280], "size": [175, 62] },
+    { "id": "sql_context", "type": "messagebus", "label": "SQL + Context Agent", "sublabel": "Repo activo y Text-to-SQL", "pos": [590, 455], "size": [175, 58] },
+
+    { "id": "unsa_a2a", "type": "external", "label": "UNSA-Mind A2A", "sublabel": "Normas internas y RR/RCU", "pos": [860, 55], "size": [165, 58] },
+    { "id": "coach_reflection", "type": "backend", "label": "Coach + Reflection", "sublabel": "Dictamen GPT-6 + crítico", "pos": [860, 165], "size": [165, 62] },
+    { "id": "sqlglot_ro", "type": "security", "label": "Guardrail SQLGlot", "sublabel": "AST SELECT + query_only", "tag": "Solo SELECT", "pos": [860, 340], "size": [165, 62] },
+
+    { "id": "db_main", "type": "database", "label": "main (unsa_pims.db)", "sublabel": "20 tablas · 36 exp · 24 MC", "pos": [1135, 195], "size": [165, 58] },
+    { "id": "db_normativa", "type": "database", "label": "ATTACH normativa", "sublabel": "STRICT + FTS5 controles", "pos": [1135, 295], "size": [165, 58] },
+    { "id": "db_unsa_info", "type": "database", "label": "ATTACH unsa_info", "sublabel": "58 tablas PG demo.*", "pos": [1135, 395], "size": [165, 58] },
+    { "id": "db_plataforma", "type": "database", "label": "ATTACH plataforma", "sublabel": "15 tablas PG public.*", "pos": [1135, 495], "size": [165, 58] }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Conocimiento Normativo JSON (knowledge_base/datasets/)",
+      "wraps": ["iso27701_json", "iso29100_json", "anpd_json", "ley29733_json", "rules_catalog", "graph_engine"]
+    },
+    {
+      "kind": "security-group",
+      "label": "Frontera SQLite Multi-Esquema (WAL + ATTACH RO)",
+      "wraps": ["sqlglot_ro", "db_main", "db_normativa", "db_unsa_info", "db_plataforma"]
+    }
+  ],
+  "connections": [
+    { "id": "iso27701-to-engine", "from": "iso27701_json", "to": "graph_engine", "label": "controles", "variant": "emphasis", "fromSide": "right", "toSide": "top", "via": [[402.5, 84]] },
+    { "id": "iso29100-to-engine", "from": "iso29100_json", "to": "graph_engine", "label": "principios", "via": [[258, 184], [258, 151]] },
+    { "id": "anpd-to-engine", "from": "anpd_json", "to": "graph_engine", "label": "588 casos", "variant": "dashed", "fromSide": "right", "toSide": "bottom", "via": [[262, 284], [262, 218], [402.5, 218]], "labelAt": [244, 272] },
+    { "id": "ley-to-bridge", "from": "ley29733_json", "to": "knowledge_bridge", "label": "UIT + Art.38", "variant": "security", "via": [[250, 384], [250, 311]], "labelAt": [242, 370] },
+    { "id": "rules-to-bridge", "from": "rules_catalog", "to": "knowledge_bridge", "label": "R-001..R-007", "fromSide": "right", "toSide": "bottom", "via": [[275, 484], [275, 405], [402.5, 405]], "labelAt": [240, 446] },
+    { "id": "rules-to-profiler", "from": "rules_catalog", "to": "lpdp_profiler", "label": "regex PII", "variant": "security", "labelAt": [258, 504] },
+
+    { "id": "engine-to-normative", "from": "graph_engine", "to": "normative_agent", "label": "subgrafo O(1)", "variant": "emphasis", "labelDy": -12 },
+    { "id": "bridge-to-dspm", "from": "knowledge_bridge", "to": "dspm_profiler", "label": "control + multa", "variant": "emphasis", "labelDy": -12 },
+    { "id": "profiler-to-dspm", "from": "lpdp_profiler", "to": "dspm_profiler", "label": "perfil PII", "variant": "security", "via": [[542, 484], [542, 311]], "labelAt": [540, 394] },
+    { "id": "dspm-to-normative", "from": "dspm_profiler", "to": "normative_agent", "label": "regla canónica", "fromSide": "top", "toSide": "bottom", "labelAt": [678, 230] },
+
+    { "id": "normative-to-a2a", "from": "normative_agent", "to": "unsa_a2a", "label": "consulta A2A", "variant": "dashed", "fromSide": "top", "toSide": "left", "via": [[677.5, 84]] },
+    { "id": "normative-to-coach", "from": "normative_agent", "to": "coach_reflection", "label": "marco + ANPD", "variant": "emphasis", "via": [[812, 151], [812, 196]], "labelAt": [812, 138] },
+    { "id": "sql-to-coach", "from": "sql_context", "to": "coach_reflection", "label": "hechos SQL", "fromSide": "right", "toSide": "bottom", "via": [[812, 484], [812, 295], [942.5, 295]], "labelAt": [876, 282] },
+    { "id": "sql-to-sqlglot", "from": "sql_context", "to": "sqlglot_ro", "label": "SELECT AST", "variant": "security", "fromSide": "bottom", "toSide": "bottom", "via": [[677.5, 534], [942.5, 534]], "labelAt": [812, 522] },
+
+    { "id": "sqlglot-to-main", "from": "sqlglot_ro", "to": "db_main", "label": "exp RO", "variant": "security", "labelSegment": 2, "labelDy": -12 },
+    { "id": "sqlglot-to-norm", "from": "sqlglot_ro", "to": "db_normativa", "label": "FTS5 RO", "variant": "security", "labelSegment": 2, "labelDy": -12 },
+    { "id": "sqlglot-to-unsa", "from": "sqlglot_ro", "to": "db_unsa_info", "label": "demo.*", "variant": "security", "labelAt": [1108, 412] },
+    { "id": "sqlglot-to-plat", "from": "sqlglot_ro", "to": "db_plataforma", "label": "public.*", "variant": "security", "labelAt": [1108, 512] }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Conocimiento Normativo JSON",
+      "items": [
+        "78 controles ISO 27701:2025, 11 principios ISO 29100 y 133 artículos Ley 29733",
+        "588 precedentes ANPD indexados en memoria en PIMSGraphEngine"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "SQLite Multi-Esquema (4 DBs)",
+      "items": [
+        "main (unsa_pims.db) + ATTACH normativa (STRICT/FTS5), unsa_info y plataforma",
+        "73 tablas PostgreSQL institucionales y de plataforma migradas y consultables"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Guardrails y Veracidad",
+      "items": [
+        "SQLGlot bloquea escritura DDL/DML; solo permite SELECT en modo query_only",
+        "Reglas R-001..R-007 y escala UIT S/ 5,150 ancladas antes de invocar al LLM"
+      ]
+    }
+  ]
+}

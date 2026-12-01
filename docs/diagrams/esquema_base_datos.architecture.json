@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Arquitectura Multi-Esquema SQLite (unsa_pims.db + 3 ATTACH)",
+    "output": "docs/diagrams/esquema_base_datos.html",
+    "quality_profile": "showcase",
+    "views": [
+      {
+        "id": "cuatro-esquemas",
+        "label": "4 esquemas ATTACH",
+        "focus": ["db_connection", "sch_main", "sch_normativa", "sch_unsa_info", "sch_plataforma"],
+        "note": "Cada archivo .db separa responsabilidades: operación viva (main), normativa STRICT/FTS5, modelo UNSA y plataforma."
+      },
+      {
+        "id": "migracion-y-semilla",
+        "label": "Migración PG y semilla",
+        "focus": ["db_migrations", "pg_migrator", "db_checkpoints", "sch_main", "sch_normativa", "sch_unsa_info", "sch_plataforma"],
+        "note": "73 tablas migradas desde PostgreSQL + semilla UNSA (36 expedientes, 24 MC) + snapshot/restauración instantánea."
+      },
+      {
+        "id": "lectura-escritura-ro",
+        "label": "Acceso RW vs Solo Lectura",
+        "focus": ["tbl_pims_core", "tbl_dspm_inspector", "tbl_normativa_fts", "repos_rw", "sql_agent_ro"],
+        "note": "AuditRepository escribe vía 4 mixins parametrizados; el agente IA solo consulta SELECT tras validación AST SQLGlot."
+      }
+    ]
+  },
+  "components": [
+    { "id": "db_connection", "type": "backend", "label": "Conexión WAL y ATTACH", "sublabel": "connection.py · FK=ON · 5s", "pos": [45, 55], "size": [195, 56] },
+    { "id": "db_checkpoints", "type": "backend", "label": "Respaldos y Reset Demo", "sublabel": "/api/db/checkpoint & reset", "pos": [45, 140], "size": [195, 56] },
+    { "id": "db_migrations", "type": "security", "label": "Migraciones y Semilla", "sublabel": "schema_migrations v2 + seed", "pos": [45, 230], "size": [195, 56] },
+    { "id": "pg_migrator", "type": "cloud", "label": "Migrador PG → SQLite", "sublabel": "pg_migrator.py (73 tablas)", "pos": [45, 415], "size": [195, 58] },
+
+    { "id": "sch_main", "type": "database", "label": "unsa_pims.db (main)", "sublabel": "Operación PIMS + Inspector", "tag": "20 tablas", "pos": [365, 70], "size": [220, 68] },
+    { "id": "sch_normativa", "type": "database", "label": "unsa_pims_normativa.db", "sublabel": "ATTACH normativa · STRICT/FTS5", "tag": "9 tablas", "pos": [365, 225], "size": [220, 64] },
+    { "id": "sch_unsa_info", "type": "database", "label": "unsa_pims_unsa_info.db", "sublabel": "ATTACH unsa_info · demo.* UNSA", "tag": "59 tablas", "pos": [365, 355], "size": [220, 64] },
+    { "id": "sch_plataforma", "type": "database", "label": "unsa_pims_plataforma.db", "sublabel": "ATTACH plataforma · public.*", "tag": "16 tablas", "pos": [365, 480], "size": [220, 64] },
+
+    { "id": "tbl_pims_core", "type": "database", "label": "Núcleo PIMS y D34 (14)", "sublabel": "core_incident, a6_ext, a6_mc", "pos": [715, 50], "size": [235, 60] },
+    { "id": "tbl_dspm_inspector", "type": "database", "label": "Inspector y DSPM (5)", "sublabel": "archivos, inventario, hallazgos", "pos": [715, 145], "size": [235, 60] },
+    { "id": "tbl_normativa_fts", "type": "security", "label": "Búsqueda FTS5 + Reglas", "sublabel": "iso27701_fts, anpd_fts, ley29733", "pos": [715, 240], "size": [235, 60] },
+
+    { "id": "repos_rw", "type": "backend", "label": "AuditRepository (RW)", "sublabel": "4 mixins · SQL parametrizado", "tag": "Escritura", "pos": [1075, 95], "size": [210, 62] },
+    { "id": "sql_agent_ro", "type": "security", "label": "SQL Agent + SQLGlot RO", "sublabel": "Solo SELECT · ?mode=ro", "tag": "Solo Lectura", "pos": [1075, 370], "size": [210, 62] }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Motor y Migración DB",
+      "wraps": ["db_connection", "db_checkpoints", "db_migrations", "pg_migrator"]
+    },
+    {
+      "kind": "region",
+      "label": "4 Bases SQLite (src/data/)",
+      "wraps": ["sch_main", "sch_normativa", "sch_unsa_info", "sch_plataforma"]
+    },
+    {
+      "kind": "security-group",
+      "label": "Acceso RW vs RO AST",
+      "wraps": ["repos_rw", "sql_agent_ro"]
+    }
+  ],
+  "connections": [
+    { "id": "conn-to-main", "from": "db_connection", "to": "sch_main", "label": "WAL + FK", "variant": "emphasis", "labelAt": [300, 72] },
+    { "id": "chk-to-main", "from": "db_checkpoints", "to": "sch_main", "label": "snapshot", "variant": "dashed", "fromSide": "right", "toSide": "bottom", "via": [[475, 168]], "labelAt": [288, 180] },
+    { "id": "mig-to-main", "from": "db_migrations", "to": "sch_main", "label": "v2 + 36 exp", "fromSide": "right", "toSide": "left", "via": [[325, 258], [325, 104]], "labelAt": [296, 224] },
+    { "id": "mig-to-norm", "from": "db_migrations", "to": "sch_normativa", "label": "STRICT + FTS5", "variant": "security", "labelAt": [300, 278] },
+    { "id": "pg-to-unsa", "from": "pg_migrator", "to": "sch_unsa_info", "label": "58 PG + meta", "variant": "emphasis", "labelAt": [300, 386] },
+    { "id": "pg-to-plat", "from": "pg_migrator", "to": "sch_plataforma", "label": "15 PG + meta", "labelAt": [300, 502] },
+
+    { "id": "main-to-core", "from": "sch_main", "to": "tbl_pims_core", "label": "PIMS 1:1 / 1:N", "variant": "emphasis", "labelAt": [650, 70] },
+    { "id": "main-to-dspm", "from": "sch_main", "to": "tbl_dspm_inspector", "label": "FK archivo", "variant": "default", "labelAt": [650, 152] },
+    { "id": "norm-to-fts", "from": "sch_normativa", "to": "tbl_normativa_fts", "label": "unicode61 FTS5", "variant": "security", "labelAt": [650, 252] },
+
+    { "id": "core-to-repo", "from": "tbl_pims_core", "to": "repos_rw", "label": "PIMS RW", "variant": "emphasis", "labelAt": [988, 66] },
+    { "id": "dspm-to-repo", "from": "tbl_dspm_inspector", "to": "repos_rw", "label": "hallazgos", "variant": "default", "labelAt": [1042, 146] },
+
+    { "id": "dspm-to-sql", "from": "tbl_dspm_inspector", "to": "sql_agent_ro", "label": "SELECT PII", "variant": "security", "fromSide": "right", "toSide": "left", "via": [[985, 175], [985, 401]], "labelAt": [1018, 198] },
+    { "id": "fts-to-sql", "from": "tbl_normativa_fts", "to": "sql_agent_ro", "label": "FTS5 RO", "variant": "security", "fromSide": "right", "toSide": "top", "via": [[1180, 270]], "labelAt": [1032, 256] },
+    { "id": "unsa-to-sql", "from": "sch_unsa_info", "to": "sql_agent_ro", "label": "demo.* RO", "variant": "security", "labelAt": [820, 382] },
+    { "id": "plat-to-sql", "from": "sch_plataforma", "to": "sql_agent_ro", "label": "public.* RO", "variant": "security", "labelAt": [820, 498] }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Separación Limpia por Esquemas",
+      "items": [
+        "main (20 tablas) guarda operación viva; normativa (9 STRICT/FTS5) separa leyes y controles",
+        "unsa_info (59 tablas) y plataforma (16 tablas) preservan el 100% del esquema PostgreSQL UNSA"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Integridad, Rendimiento y Respaldos",
+      "items": [
+        "WAL + foreign_keys=ON + busy_timeout=5000 + índices compuestos en core_incident",
+        "Botones UI Guardar estado, Restaurar respaldo y Restablecer datos usan snapshots atómicos"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Blindaje de Consultas IA (SQLGlot)",
+      "items": [
+        "SQL Agent traduce demo.*/public.* a unsa_info/plataforma y bloquea auth_user.password",
+        "Ejecución física en modo URI ?mode=ro con PRAGMA query_only=ON y tope LIMIT 100"
+      ]
+    }
+  ]
+}

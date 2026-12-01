@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Plantillas Word (.docx) Exactas: Ubicación y Módulos donde Intervienen",
+    "output": "docs/diagrams/documentacion_y_plantillas.html",
+    "quality_profile": "showcase",
+    "views": [
+      {
+        "id": "todas-plantillas",
+        "label": "Importación y BD",
+        "focus": ["tpl_incidente", "tpl_d34", "tpl_ap2", "mod_incidentes", "mod_medidas", "mod_inspector"],
+        "note": "Las 3 plantillas bidireccionales que permiten subir .docx llenos al sistema: B.3.12, Formulario D34 y Apéndice 2."
+      },
+      {
+        "id": "reportes-medidas",
+        "label": "Módulo 2 y Reportes",
+        "focus": ["tpl_d34", "tpl_d35", "tpl_proc_mc", "tpl_ap2", "mod_medidas"],
+        "note": "Las 4 plantillas ubicadas en src/backend/templates/ se ensamblan en vivo desde el Módulo 2 (Medidas correctivas)."
+      },
+      {
+        "id": "blancos-y-chat",
+        "label": "Blancos y Chat",
+        "focus": ["mod_incidentes", "mod_medidas", "mod_normativa", "mod_chat"],
+        "note": "Módulo 4 permite descargar los 5 formatos en blanco y ChatDrawer ofrece 4 descargas directas contextuales."
+      }
+    ]
+  },
+  "components": [
+    { "id": "tpl_incidente", "type": "backend", "label": "Reporte / Expediente Incidente B.3.12", "sublabel": "Propia (docx_export/) · demo_reporte_incidente_qa.docx", "tag": "Creada PIMS", "pos": [30, 50], "size": [365, 62] },
+    { "id": "tpl_d34", "type": "database", "label": "Apendice_Formulario_para_medidas_correctivas_ES.docx", "sublabel": "src/backend/templates/ · Demo: demo_d34_medida_correctiva.docx", "tag": "Usada · D34", "pos": [30, 155], "size": [365, 62] },
+    { "id": "tpl_d35", "type": "database", "label": "Minutas_de_Revision_por_parte_de_la_direccion_ES.docx", "sublabel": "src/backend/templates/ · Cláusula 9.3 Revisión Dirección", "tag": "Usada · D35", "pos": [30, 260], "size": [365, 62] },
+    { "id": "tpl_proc_mc", "type": "database", "label": "Procedimiento_para_medidas_correctivas_ES.docx", "sublabel": "src/backend/templates/ · 9 pasos oficiales Cláusula 10.2", "tag": "Usada · Proc MC", "pos": [30, 365], "size": [365, 62] },
+    { "id": "tpl_ap2", "type": "database", "label": "Apendice_2_Informe_de_auditoria_interna_ES.docx", "sublabel": "src/backend/templates/ · Demo: demo_informe_auditoria_interna.docx", "tag": "Usada · Ap. 2", "pos": [30, 470], "size": [365, 62] },
+
+    { "id": "mod_incidentes", "type": "frontend", "label": "Mód. 1: Incidentes y brechas", "sublabel": "Importa/Exporta B.3.12 · Pestaña 3 D34", "pos": [645, 50], "size": [245, 62] },
+    { "id": "mod_medidas", "type": "frontend", "label": "Mód. 2: Medidas correctivas", "sublabel": "D34 (12 filas), D35, Proc. MC y Ap. 2", "pos": [645, 225], "size": [245, 130] },
+    { "id": "mod_inspector", "type": "security", "label": "Mód. 3: Análisis documental", "sublabel": "Importa Apéndice 2 .docx + Export .md", "pos": [645, 470], "size": [245, 62] },
+
+    { "id": "mod_normativa", "type": "cloud", "label": "Mód. 4: Normativa y plantillas", "sublabel": "Descarga 5 plantillas en blanco (.docx)", "pos": [1035, 110], "size": [250, 68] },
+    { "id": "mod_chat", "type": "messagebus", "label": "Consultor de auditoría (Chat)", "sublabel": "Atajos: B.3.12, D35, Proc. MC y Ap. 2", "pos": [1035, 315], "size": [250, 68] }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Plantillas Word (.docx) Exactas y Ubicación en Repositorio",
+      "wraps": ["tpl_incidente", "tpl_d34", "tpl_d35", "tpl_proc_mc", "tpl_ap2"]
+    },
+    {
+      "kind": "security-group",
+      "label": "Módulos de la Interfaz PIMS donde Intervienen",
+      "wraps": ["mod_incidentes", "mod_medidas", "mod_inspector", "mod_normativa", "mod_chat"]
+    }
+  ],
+  "connections": [
+    { "id": "inc-to-m1", "from": "tpl_incidente", "to": "mod_incidentes", "label": "Importa y exporta B.3.12", "variant": "emphasis", "labelAt": [540, 68] },
+    { "id": "d34-to-m1", "from": "tpl_d34", "to": "mod_incidentes", "label": "Pestaña 3 (D34)", "variant": "dashed", "labelAt": [455, 166] },
+    { "id": "d34-to-m2", "from": "tpl_d34", "to": "mod_medidas", "label": "Importa y exporta D34", "variant": "emphasis", "labelAt": [458, 208] },
+    { "id": "d35-to-m2", "from": "tpl_d35", "to": "mod_medidas", "label": "Minutas D35 + MD", "variant": "default", "labelAt": [458, 278] },
+    { "id": "proc-to-m2", "from": "tpl_proc_mc", "to": "mod_medidas", "label": "Procedimiento + KPIs", "variant": "default", "labelAt": [458, 384] },
+    { "id": "ap2-to-m2", "from": "tpl_ap2", "to": "mod_medidas", "label": "Exporta Informe NC", "variant": "default", "labelAt": [458, 480] },
+    { "id": "ap2-to-m3", "from": "tpl_ap2", "to": "mod_inspector", "label": "Importa hallazgos NC", "variant": "security", "labelAt": [540, 522] },
+
+    { "id": "m1-to-m4", "from": "mod_incidentes", "to": "mod_normativa", "label": "molde blanco B.3.12", "variant": "dashed" },
+    { "id": "m2-to-m4", "from": "mod_medidas", "to": "mod_normativa", "label": "4 moldes en blanco", "variant": "dashed" },
+    { "id": "m2-to-chat", "from": "mod_medidas", "to": "mod_chat", "label": "descargas directas", "variant": "emphasis" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Ubicación de Plantillas (.docx)",
+      "items": [
+        "src/backend/templates/ aloja D34, D35, Procedimiento MC y Apéndice 2; B.3.12 se genera en docx_export/",
+        "media/demos/ contiene 3 .docx ya llenos para probar importación directa en el sistema"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Dónde Importan y Exportan",
+      "items": [
+        "Importan .docx → BD: Reporte Incidente (Mód. 1), D34 (Mód. 1 y 2) y Apéndice 2 (Mód. 3)",
+        "Exportan .docx en vivo: Mód. 1 (B.3.12, D34) y Mód. 2 (D34, D35, Proc. MC, Apéndice 2)"
+      ]
+    },
+    {
+      "dot": "orange",
+      "title": "Catálogo Blanco y Chat",
+      "items": [
+        "Mód. 4 (Normativa y plantillas) entrega los 5 formatos limpios para llenar fuera del sistema",
+        "El Consultor (ChatDrawer) sugiere descarga de B.3.12, D35, Proc. MC y Apéndice 2"
+      ]
+    }
+  ]
+}

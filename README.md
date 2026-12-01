@@ -47,7 +47,7 @@ python -m pytest
 Consulta el [Índice Principal de Documentación](docs/README.md) para acceder a:
 
 - **[Visión de Arquitectura y Patrones](docs/architecture/VISION_ARQUITECTURA.md)** y diagrama interactivo [arquitectura_backend_pims.html](docs/diagrams/arquitectura_backend_pims.html)
-- **[Motores RAG, LangGraph, Text-to-SQL e IA Documental](docs/architecture/MOTOR_RAG_LANGGRAPH_Y_SQL.md)** y workflow [flujo_multiagente_langgraph.html](docs/diagrams/flujo_multiagente_langgraph.html)
+- **[Motores RAG, LangGraph, Text-to-SQL e IA Documental](docs/architecture/MOTOR_RAG_LANGGRAPH_Y_SQL.md)** · [flujo_multiagente_langgraph.html](docs/diagrams/flujo_multiagente_langgraph.html) · [base_conocimientos_agentes.html](docs/diagrams/base_conocimientos_agentes.html) · [documentacion_y_plantillas.html](docs/diagrams/documentacion_y_plantillas.html) · [esquema_base_datos.html](docs/diagrams/esquema_base_datos.html)
 - **[Registros de Decisiones de Arquitectura (ADR)](docs/architecture/adr/README.md)**
 - **Referencia HADS:** [Módulos del Backend](docs/reference/MODULOS_BACKEND.md) · [Endpoints API](docs/reference/API_ENDPOINTS.md) · [Esquema BD](docs/reference/ESQUEMA_BD.md)
 - **[Guía de Operación, Pruebas y Despliegue](docs/guides/OPERACION_Y_DESPLIEGUE.md)** · **[Corpus Base](knowledge_base/README.md)**

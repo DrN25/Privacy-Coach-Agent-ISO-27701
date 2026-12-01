@@ -4,6 +4,9 @@
 
 **[SPEC]** Persistencia SQLite multi-esquema (`ATTACH DATABASE`) inicializada de forma idempotente en [connection.py](../../src/backend/infrastructure/database/connection.py) con `PRAGMA journal_mode=WAL`, `PRAGMA foreign_keys=ON` y `PRAGMA busy_timeout=5000`. Ruta principal resuelta mediante `get_active_db_path()` (`DATABASE_PATH` o `src/data/unsa_pims.db`) y archivos hermanos vía `get_schema_db_paths()`.
 
+> [!TIP]
+> Explora este esquema de forma visual e interactiva (con explicación al hacer clic en cada bloque) en [esquema_base_datos.html](../diagrams/esquema_base_datos.html) ([JSON fuente](../diagrams/esquema_base_datos.architecture.json)).
+
 ## 1. Arquitectura Multi-Esquema SQLite
 
 | Alias `ATTACH` | Archivo físico por defecto | Origen / Propósito | Tablas | Versión |
